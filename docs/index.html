@@ -198,6 +198,7 @@
         <li><strong>Never confidently wrong:</strong> when the AI isn't sure, it shows its top 3 guesses to tap instead of one answer. A photo that isn't a gym machine gets "That doesn't look like a gym machine."</li>
         <li><strong>Model:</strong> switched from DeepSeek v4.1 Flash to GPT-6.1 Terra after testing 4 models on the same photos (96% vs 63% of answers passing every rule, about $0.002 per photo).</li>
         <li><strong>Quality bar:</strong> every photo answer must name the right machine, never be confidently wrong, call out non-machines, and take under 5 seconds and 1 cent.</li>
+        <li><strong>Next build ideas (from the outside check):</strong> show my usual machines first; exercise buttons for the cable tower; fix the remaining misses (abdominal crunch, triceps extension); make the log code easier to understand; a progress summary after a workout; look into the slow first load.</li>
       </ul>
 
       <h3>2. Scope & Explicit Non-Goals</h3>
@@ -292,7 +293,20 @@
         <ul>
           <li><strong>Chosen track:</strong> A (output quality). At my Planet Fitness the live app got 8 of 21 machines right, missed every machine not on its 6-machine list, and gave 2 confident wrong answers (an abdominal crunch called "Chest Press" and a triceps extension called "Seated Row").</li>
           <li><strong>Test set:</strong> 18 photos, each run 3 times (54 answers): 13 real machine photos from my gym, 3 edited copies (blurry, dark, cropped with no label), and 2 non-machines (a water bottle and a locker room).</li>
-          <li><strong>Outside target-user review:</strong> planned for my pod check-in on Tuesday, Dec 1. Feedback will be added here afterward.</li>
+          <li><strong>Rubric (4 rules, checked on every answer):</strong>
+            <ol>
+              <li>Names the right machine.</li>
+              <li>Never confidently wrong: if unsure, show the top 3 guesses instead.</li>
+              <li>A photo that isn't a gym machine says "That doesn't look like a gym machine."</li>
+              <li>Under 5 seconds and under 1 cent per photo.</li>
+            </ol>
+          </li>
+          <li><strong>Outside check:</strong> A personal friend who is an athletic trainer tested the live app. Their feedback:
+            <ul>
+              <li><strong>What works:</strong> snapping a photo beats scrolling a list; "last time" plus the prefilled weight is the most useful feature; "Same again" keeps extra sets to one tap; saying "not sure" instead of guessing builds trust.</li>
+              <li><strong>What still needs work:</strong> some machines still miss (abdominal crunch, triceps extension); the cable tower has no exercise buttons yet; the first load is slow when the free host is asleep; the log code for other devices feels confusing; there's no progress summary after a workout.</li>
+            </ul>
+          </li>
           <li><strong>Results and improvements:</strong>
             <div class="table-wrap">
               <table class="scorecard">
@@ -316,6 +330,15 @@
               <li>Retested live on my phone: the Biceps Curl, a miss at the gym before, was identified correctly and the set saved.</li>
             </ul>
           </li>
+          <li><strong>3 real examples (same photo, 3 runs each):</strong>
+            <ul>
+              <li><strong>Abdominal crunch:</strong> before, "Seated Row" all 3 times, the same confident mistake as at the gym. Now GPT-6.1 Terra reads "Abdominal" on the small hanging card and gets it right 3 of 3.</li>
+              <li><strong>Rotary torso, edited to 10% brightness:</strong> before, "Leg Press" all 3 times. Now it reads "ROTARY TORSO" on the label even in the dark and gets it right 3 of 3.</li>
+              <li><strong>Water bottle at home:</strong> before, the AI just answered "unknown" and never said it wasn't a machine. Now "That doesn't look like a gym machine" 3 of 3.</li>
+            </ul>
+          </li>
+          <li><strong>What still fails:</strong> the Triceps Extension came back "not sure" on 2 of 3 runs (the right answer was first in the top 3, so it's one tap). My friend still saw misses on the abdominal crunch and triceps extension in real use.</li>
+          <li><strong>Honest caveat:</strong> these 18 photos are from one gym, and I used the same photos to write the AI's instructions and choose the model, so new photos will probably score lower than 96%. The real test is more photos from different angles and gyms.</li>
           <li><strong>PRD v4 changes:</strong> 32 machines, label first, top 3 guesses instead of confident wrong answers, and GPT-6.1 Terra as the vision model (see PRD above).</li>
           <li><strong>Cost & time this week:</strong> $0.62 (OpenRouter: tests and the 4-model comparison; $0.65 total so far) · 8 hours</li>
         </ul>
