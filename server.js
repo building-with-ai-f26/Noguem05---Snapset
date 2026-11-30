@@ -9,6 +9,7 @@ const path = require("path");
 const { createStorage } = require("./storage.js");
 const { newCode, parseCode, formatCode, hashCode, readCode, saveCode } = require("./visitor.js");
 const { cleanKey, redact, LIMITS, MINUTE, DAY, createLimiter, limitKey, clientIp, isCrossSite, buildHeaders } = require("./security.js");
+const { MACHINES: MACHINE_LIST } = require("./machines.js");
 
 // Load secrets from .env (never committed). Built into Node 22, nothing to install.
 try {
@@ -22,16 +23,30 @@ const PUBLIC_DIR = path.join(__dirname, "public");
 const storage = createStorage();
 const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || "deepseek/deepseek-v4.1-flash";
 
-// The machines SnapSet knows about, and the muscles each one works.
-// The page and the AI both use this one list.
-const MACHINES = {
-  "Leg Press": "Quads, glutes",
-  "Chest Press": "Chest, triceps",
-  "Lat Pulldown": "Back (lats), biceps",
-  "Seated Row": "Upper back, biceps",
-  "Leg Extension": "Quads",
-  "Shoulder Press": "Shoulders, triceps",
-};
+// The machines SnapSet knows about (machines.js), as { name: "muscles it works" }.
+// The page, the AI and validation all use this one list.
+const MACHINES = Object.fromEntries(MACHINE_LIST.map((m) => [m.name, musclesOf(m)]));
+
+// Every muscle the machine's exercises work, without repeats: "Quads, glutes, calves"
+function musclesOf(machine) {
+  const all = machine.exercises.flatMap((e) => e.muscles.split(",")).map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const text = [...new Set(all)].join(", ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+// A name label read off the machine ("ARM CURL") -> our machine name ("Biceps Curl"), or null.
+// Compares letters and digits only, so "Dip / Chin Assist" matches "Dip/Chin Assist".
+const squash = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+const LABEL_NAMES = MACHINE_LIST.flatMap((m) => [m.name, ...m.aliases].map((n) => [squash(n), m.name]))
+  .sort((a, b) => b[0].length - a[0].length); // longest first, so "seated leg curl" wins over "leg curl"
+function machineFromLabel(label) {
+  const text = squash(label);
+  if (text.length < 4) return null;
+  const exact = LABEL_NAMES.find(([n]) => n === text);
+  if (exact) return exact[1];
+  const inside = LABEL_NAMES.find(([n]) => n.length >= 6 && text.includes(n));
+  return inside ? inside[1] : null;
+}
 
 // ---- Workout math. A log entry is { id, machine, date, sets, reps, weight } ----
 // Each entry is one set (sets: 1). Entries saved before Build 2 may have sets > 1
@@ -80,19 +95,53 @@ const isWeight = (n) => typeof n === "number" && n >= 0 && n <= 2000;
 // ---- AI identification (OpenRouter) ----
 
 // Turn the model's text reply into { machine, muscleGroup }.
-// Anything that isn't exactly one of our machines becomes machine: null ("not sure").
+// Returns what the page shows:
+//   { machine, muscleGroup, suggestions: [up to 3 names], notMachine, label }
+// `machine` is only set when we're sure: the name label matches one of our machines,
+// or the AI says it's confident. Otherwise the page shows `suggestions` to tap.
+// Never confidently wrong: a guess that isn't sure is only ever a suggestion.
 function parseIdentification(text) {
+  const result = { machine: null, muscleGroup: null, suggestions: [], notMachine: false, label: "" };
+  let reply;
   try {
-    const cleaned = String(text).replace(/```(json)?/g, "").trim(); // some models wrap JSON in ``` fences
-    const { machine } = JSON.parse(cleaned);
-    if (isMachine(machine)) return { machine, muscleGroup: MACHINES[machine] };
+    reply = JSON.parse(String(text).replace(/```(json)?/g, "").trim()); // some models wrap JSON in ``` fences
   } catch {
-    // Not valid JSON: treat as "not sure"
+    return result; // Not valid JSON: treat as "not sure"
   }
-  return { machine: null, muscleGroup: null };
+  if (!reply || typeof reply !== "object") return result;
+
+  result.label = typeof reply.label_text === "string" ? reply.label_text.slice(0, 80) : "";
+  // 1. A readable name label beats everything else
+  // 2. Otherwise trust the AI's pick only if it says it's confident
+  const sure = machineFromLabel(result.label) || (reply.confident === true && isMachine(reply.machine) ? reply.machine : null);
+  if (sure) return { ...result, machine: sure, muscleGroup: MACHINES[sure] };
+  if (reply.is_gym_machine === false) return { ...result, notMachine: true };
+
+  const guesses = [reply.machine, ...(Array.isArray(reply.top3) ? reply.top3 : [])].filter(isMachine);
+  result.suggestions = [...new Set(guesses)].slice(0, 3);
+  return result;
 }
 
-async function identifyMachine(imageDataUrl) {
+// The prompt lists every machine with its other names, so a label like "ARM CURL" can be matched.
+const MACHINE_NAMES = Object.keys(MACHINES);
+const PROMPT =
+  "You identify strength-training machines from a gym member's phone photo, so they can log their sets.\n" +
+  "Work in this order:\n" +
+  "1. label_text: most gym machines have their name printed on them (a placard above the weight stack, " +
+  "or a small hanging instruction card). Copy any machine name you can read exactly. Use \"\" if none is readable. " +
+  "Do not guess a label you cannot actually read.\n" +
+  "2. is_gym_machine: false if the main subject is not a strength machine you log sets on " +
+  "(a person, a bottle, a room, lockers, a cardio machine, ...).\n" +
+  "3. machine: the machine from the list below. A readable label is the strongest evidence. " +
+  "Use \"unknown\" if it is not on the list or you cannot tell.\n" +
+  "4. confident: true only if the label names it or the machine is unmistakable. " +
+  "If two machines on the list could look like this, it is false. Being wrong is worse than being unsure.\n" +
+  "5. top3: your three best guesses from the list, most likely first.\n\n" +
+  "Machines (other names in brackets):\n" +
+  MACHINE_LIST.map((m) => `- ${m.name}${m.aliases.length ? ` (${m.aliases.join(", ")})` : ""}`).join("\n");
+
+// `overrides` is only for the photo test script (scripts/eval-photos.js), to compare models and settings.
+async function identifyMachine(imageDataUrl, overrides = {}) {
   const apiKey = cleanKey("OPENROUTER_API_KEY", process.env.OPENROUTER_API_KEY);
   if (!apiKey) throw new Error("OPENROUTER_API_KEY is missing. Add it to your .env file.");
 
@@ -106,18 +155,12 @@ async function identifyMachine(imageDataUrl) {
         {
           role: "user",
           content: [
-            {
-              type: "text",
-              text:
-                "This is a photo taken in a gym. Which of these machines is it: " +
-                Object.keys(MACHINES).join(", ") +
-                '? If it is none of them, or you cannot tell, answer "unknown".',
-            },
+            { type: "text", text: PROMPT },
             { type: "image_url", image_url: { url: imageDataUrl } },
           ],
         },
       ],
-      // Force the reply to be {"machine": "<one of our machines or unknown>"}
+      // Force the reply into this shape. label_text comes first so the model reads the label before choosing.
       response_format: {
         type: "json_schema",
         json_schema: {
@@ -125,21 +168,31 @@ async function identifyMachine(imageDataUrl) {
           strict: true,
           schema: {
             type: "object",
-            properties: { machine: { type: "string", enum: [...Object.keys(MACHINES), "unknown"] } },
-            required: ["machine"],
+            properties: {
+              label_text: { type: "string" },
+              is_gym_machine: { type: "boolean" },
+              machine: { type: "string", enum: [...MACHINE_NAMES, "unknown"] },
+              confident: { type: "boolean" },
+              top3: { type: "array", items: { type: "string", enum: MACHINE_NAMES } },
+            },
+            required: ["label_text", "is_gym_machine", "machine", "confident", "top3"],
             additionalProperties: false,
           },
         },
       },
       provider: { require_parameters: true }, // only use providers that support response_format
+      // No "thinking" step: with it, DeepSeek took ~17s per photo instead of ~1s (Build 4 photo test)
+      reasoning: { enabled: false },
       max_tokens: 2000,
+      ...overrides,
     }),
   });
 
   const data = await res.json();
   if (!res.ok) throw new Error(`OpenRouter error ${res.status}: ${data.error?.message || "unknown"}`);
   const result = parseIdentification(data.choices?.[0]?.message?.content);
-  console.log(`Identified: ${result.machine || "unknown"} (cost: $${data.usage?.cost ?? "?"})`);
+  const shown = result.machine || (result.notMachine ? "not a machine" : `unsure: ${result.suggestions.join(" / ")}`);
+  console.log(`Identified: ${shown} (label: "${result.label}") (cost: $${data.usage?.cost ?? "?"})`);
   return result;
 }
 
@@ -370,5 +423,5 @@ if (require.main === module) {
 }
 
 module.exports = {
-  historyFor, workoutSummary, parseIdentification, today, MACHINES,
+  historyFor, workoutSummary, parseIdentification, machineFromLabel, identifyMachine, today, MACHINES,
 };

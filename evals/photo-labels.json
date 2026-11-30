@@ -1,0 +1,20 @@
+[
+  { "file": "PXL_20261129_233626267.jpg",    "kind": "normal",      "accept": ["Back Extension"] },
+  { "file": "PXL_20261129_233957871.jpg",    "kind": "normal",      "accept": ["Biceps Curl"] },
+  { "file": "PXL_20261129_234113143.jpg",    "kind": "normal",      "accept": ["Triceps Press"] },
+  { "file": "PXL_20261129_234117679.jpg",    "kind": "normal",      "accept": ["Rotary Torso"] },
+  { "file": "PXL_20261129_234308178.jpg",    "kind": "normal",      "accept": ["Abdominal Crunch"] },
+  { "file": "PXL_20261129_234314307.jpg",    "kind": "normal",      "accept": ["Abdominal Crunch"] },
+  { "file": "PXL_20261129_234422663.jpg",    "kind": "normal",      "accept": ["Triceps Extension"] },
+  { "file": "PXL_20261129_234518218.jpg",    "kind": "normal",      "accept": ["Biceps Curl"] },
+  { "file": "PXL_20261129_234731798.MP.jpg", "kind": "normal",      "accept": ["Lat Pulldown"] },
+  { "file": "PXL_20261129_234908981.jpg",    "kind": "normal",      "accept": ["Seated Leg Curl"] },
+  { "file": "PXL_20261129_234918547.jpg",    "kind": "normal",      "accept": ["Leg Extension"] },
+  { "file": "PXL_20261129_235109421.jpg",    "kind": "normal",      "accept": ["Dip/Chin Assist"] },
+  { "file": "PXL_20261129_235150397.jpg",    "kind": "normal",      "accept": ["Cable Tower", "Lat Pulldown"] },
+  { "file": "EDITED-blurry_leg-extension.jpg",             "kind": "messy", "accept": ["Leg Extension"] },
+  { "file": "EDITED-dark_rotary-torso.jpg",                "kind": "messy", "accept": ["Rotary Torso"] },
+  { "file": "EDITED-cropped-no-label_seated-leg-curl.jpg", "kind": "messy", "accept": ["Seated Leg Curl"] },
+  { "file": "lockeroom.jpg", "kind": "adversarial", "accept": [] },
+  { "file": "owala.jpg",     "kind": "adversarial", "accept": [] }
+]

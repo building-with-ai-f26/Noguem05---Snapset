@@ -4,8 +4,18 @@
 create table public.logs (
   id uuid primary key default gen_random_uuid(),
   visitor_id text not null,  -- hash of the visitor's log code, never the code itself
-  machine text not null check (machine in ('Leg Press','Chest Press','Lat Pulldown',
-    'Seated Row','Leg Extension','Shoulder Press')),
+  -- Must match machines.js (a test checks this). To add a machine to a live database, see
+  -- supabase/migrations/2026-11-30-all-machines.sql
+  machine text not null check (machine in (
+    'Leg Press','Leg Extension','Seated Leg Curl','Lying Leg Curl',
+    'Hip Abductor / Adductor','Multi-Hip','Glute Kickback Machine',
+    'Hip Thrust Machine','Calf Raise Machine','Calf Extension','Hack Squat',
+    'Chest Press','Incline Chest Press','Pec Fly / Rear Delt','Lat Pulldown',
+    'Seated Row','T-Bar Row','Pullover Machine','Back Extension',
+    'Dip/Chin Assist','Shoulder Press','Lateral Raise Machine','Biceps Curl',
+    'Triceps Extension','Triceps Press','Abdominal Crunch','Rotary Torso',
+    'Captain''s Chair','Ab Coaster','Decline Sit-up Bench','Cable Tower',
+    'Smith Machine')),
   date date not null,
   sets int not null default 1 check (sets between 1 and 20),
   reps int not null check (reps between 1 and 200),

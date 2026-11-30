@@ -120,6 +120,8 @@
     <section>
       <h2>Machine</h2>
       <p id="result" class="muted">Take a photo and SnapSet will recognize the machine.</p>
+      <!-- When the AI isn't sure: its top 3 guesses, one tap to choose -->
+      <div id="suggestions" class="chips" hidden></div>
       <p id="muscles" class="muted"></p>
       <button id="fix" class="link" type="button">Not right? Fix it</button>
       <div id="picker" hidden>
@@ -242,8 +244,9 @@
 
     // ---- 1. Snap ----
 
-    // Shrink the photo before sending: faster upload, cheaper AI call
-    function shrinkPhoto(file, maxSide = 1024) {
+    // Shrink the photo before sending: faster upload, cheaper AI call.
+    // 1536px, not 1024px: big enough to read the machine's name label (Build 4 photo test).
+    function shrinkPhoto(file, maxSide = 1536) {
       return new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => {
@@ -267,11 +270,19 @@
       $("result").textContent = "Identifying…";
       $("muscles").textContent = "";
       $("picker").hidden = true;
+      $("suggestions").hidden = true;
       try {
         const data = await sendJson("/api/identify", "POST", { image: await shrinkPhoto(file) });
-        track("photo_identified", { machine: data.machine || "unknown" });
+        track("photo_identified", { machine: data.machine || (data.notMachine ? "not a machine" : "unsure") });
         selectMachine(data.machine);
-        if (!data.machine) $("picker").hidden = false; // AI wasn't sure: open the picker
+        if (data.machine) return;
+        if (data.notMachine) {
+          $("result").textContent = "That doesn't look like a gym machine. Try another photo, or choose below.";
+        } else if (data.suggestions?.length) {
+          $("result").textContent = "Not sure. Is it one of these?";
+          showSuggestions(data.suggestions);
+        }
+        $("picker").hidden = false; // AI wasn't sure: open the picker too
       } catch (err) {
         $("result").textContent = err.message || "Couldn't identify the photo. Pick the machine below.";
         $("picker").hidden = false;
@@ -283,7 +294,20 @@
 
     // ---- 2. Machine: last session, today's sets, log ----
 
+    // One button per guess. Tapping one picks it, like choosing it in the list.
+    function showSuggestions(names) {
+      $("suggestions").replaceChildren(...names.map((name) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = name;
+        b.addEventListener("click", () => selectMachine(name));
+        return b;
+      }));
+      $("suggestions").hidden = false;
+    }
+
     async function selectMachine(machine) {
+      $("suggestions").hidden = true;
       $("machine").value = machine || "";
       $("result").textContent = machine || "Not sure which machine this is. Please choose it below.";
       $("result").classList.toggle("muted", !machine);

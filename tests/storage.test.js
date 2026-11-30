@@ -167,6 +167,9 @@ test("the backup reads past Supabase's 1000-row page", TIMEOUT, async (t) => {
 
 test("schema.sql and server.js list the same machines", () => {
   const sql = fs.readFileSync(path.join(__dirname, "..", "supabase", "schema.sql"), "utf8");
-  const inSql = sql.match(/machine in \(([\s\S]*?)\)/)[1].match(/'[^']+'/g).map((s) => s.slice(1, -1));
-  assert.deepStrictEqual(inSql, Object.keys(MACHINES));
+  const namesIn = (text) => text.match(/machine in \(([\s\S]*?)\)\)/)[1].match(/'(?:[^']|'')+'/g).map((s) => s.slice(1, -1).replace(/''/g, "'"));
+  assert.deepStrictEqual(namesIn(sql), Object.keys(MACHINES));
+  // The update for the live database must allow the same list
+  const migration = fs.readFileSync(path.join(__dirname, "..", "supabase", "migrations", "2026-11-30-all-machines.sql"), "utf8");
+  assert.deepStrictEqual(namesIn(migration), Object.keys(MACHINES));
 });

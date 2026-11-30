@@ -1,6 +1,6 @@
 // Every machine SnapSet knows: common Planet Fitness strength equipment.
-// DRAFT: to be checked against the builder's own gym. Cardio is left out because
-// SnapSet logs sets, reps and weight.
+// Names match the labels printed on the builder's Planet Fitness machines (checked 2026-11-29),
+// so the AI can match a label it reads. Cardio is left out: SnapSet logs sets, reps and weight.
 //
 // Each machine has:
 //   aliases    other names people (and the AI) use for it
@@ -30,6 +30,8 @@ const MACHINES = [
     exercises: [["Hip Thrust", "Glutes, hamstrings"]] },
   { name: "Calf Raise Machine", aliases: ["seated calf raise", "standing calf raise"],
     exercises: [["Calf Raise", "Calves"]] },
+  { name: "Calf Extension", aliases: ["calf extension machine", "seated calf extension"],
+    exercises: [["Calf Extension", "Calves"]] },
   { name: "Hack Squat", aliases: ["hack squat machine", "angled squat"],
     exercises: [["Hack Squat", "Quads, glutes"], ["Reverse Hack Squat", "Glutes, hamstrings"]] },
 
@@ -52,7 +54,7 @@ const MACHINES = [
     exercises: [["Pullover", "Lats, chest"]] },
   { name: "Back Extension", aliases: ["lower back machine", "hyperextension bench", "45-degree back extension"],
     exercises: [["Back Extension", "Lower back, glutes"]] },
-  { name: "Assisted Pull-up / Dip", aliases: ["assisted chin-up", "assisted dip", "gravitron"],
+  { name: "Dip/Chin Assist", aliases: ["dip assist", "chin assist", "assisted pull-up", "assisted chin-up", "assisted dip", "gravitron"],
     exercises: [["Assisted Pull-up", "Back (lats), biceps"], ["Assisted Chin-up", "Back (lats), biceps"], ["Assisted Dip", "Chest, triceps"]] },
 
   // ---- Shoulders and arms ----
@@ -60,17 +62,17 @@ const MACHINES = [
     exercises: [["Shoulder Press", "Shoulders, triceps"]] },
   { name: "Lateral Raise Machine", aliases: ["side raise machine", "deltoid raise"],
     exercises: [["Lateral Raise", "Side shoulders"]] },
-  { name: "Biceps Curl Machine", aliases: ["arm curl machine", "preacher curl machine"],
+  { name: "Biceps Curl", aliases: ["arm curl", "biceps curl machine", "arm curl machine", "preacher curl machine"],
     exercises: [["Biceps Curl", "Biceps"]] },
-  { name: "Triceps Extension Machine", aliases: ["triceps press machine"],
+  { name: "Triceps Extension", aliases: ["triceps extension machine", "overhead triceps extension"],
     exercises: [["Triceps Extension", "Triceps"]] },
-  { name: "Seated Dip Machine", aliases: ["triceps dip machine"],
-    exercises: [["Seated Dip", "Triceps, chest"]] },
+  { name: "Triceps Press", aliases: ["seated dip", "seated dip machine", "triceps dip machine"],
+    exercises: [["Triceps Press", "Triceps, chest"]] },
 
   // ---- Core ----
-  { name: "Ab Crunch Machine", aliases: ["abdominal crunch", "ab machine"],
+  { name: "Abdominal Crunch", aliases: ["abdominal", "ab crunch", "ab crunch machine", "ab machine"],
     exercises: [["Ab Crunch", "Abs"]] },
-  { name: "Torso Rotation", aliases: ["rotary torso", "oblique twist machine"],
+  { name: "Rotary Torso", aliases: ["torso rotation", "oblique twist machine"],
     exercises: [["Torso Rotation", "Obliques"]] },
   { name: "Captain's Chair", aliases: ["vertical knee raise", "power tower", "dip station"],
     exercises: [["Knee Raise", "Abs, hip flexors"], ["Dip", "Chest, triceps"], ["Pull-up", "Back (lats), biceps"]] },
@@ -80,7 +82,7 @@ const MACHINES = [
     exercises: [["Decline Sit-up", "Abs"]] },
 
   // ---- Multi-exercise stations ----
-  { name: "Cable Machine", aliases: ["cable tower", "multi-station", "cable crossover", "functional trainer", "dual adjustable pulley"],
+  { name: "Cable Tower", aliases: ["cable machine", "multi-station", "cable crossover", "functional trainer", "dual adjustable pulley"],
     exercises: [["Seated Row", "Upper back, biceps"], ["Lat Pulldown", "Back (lats), biceps"], ["Cable Crossover", "Chest"],
       ["Triceps Pushdown", "Triceps"], ["Face Pull", "Rear shoulders, upper back"], ["Biceps Curl", "Biceps"],
       ["Glute Kickback", "Glutes"], [OTHER, ""]] },

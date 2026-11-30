@@ -36,12 +36,12 @@ test("every machine has exercises with muscles and no duplicates", () => {
   }
 });
 
-test("the cable machine has the requested exercises", () => {
-  const cable = MACHINES.find((m) => m.name === "Cable Machine");
+test("the cable tower has the requested exercises", () => {
+  const cable = MACHINES.find((m) => m.name === "Cable Tower");
   assert.deepStrictEqual(cable.exercises.map((e) => e.name), [
     "Seated Row", "Lat Pulldown", "Cable Crossover", "Triceps Pushdown", "Face Pull", "Biceps Curl", "Glute Kickback", "Other",
   ]);
-  for (const alias of ["cable tower", "multi-station"]) assert.ok(cable.aliases.includes(alias));
+  for (const alias of ["cable machine", "multi-station"]) assert.ok(cable.aliases.includes(alias));
 });
 
 test("the 6 original machines are kept, so old sets still match", () => {
