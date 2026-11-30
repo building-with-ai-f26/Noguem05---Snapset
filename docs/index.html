@@ -142,6 +142,12 @@
       font-size: 13px;
       color: var(--muted);
     }
+    .table-wrap { overflow-x: auto; margin: 8px 0; }
+    .scorecard { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--card); }
+    .scorecard th, .scorecard td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; }
+    .scorecard thead th { background: var(--tag-bg); color: var(--tag-text); }
+    .scorecard td + td { white-space: nowrap; }
+    .scorecard td:last-child { font-weight: 700; }
   </style>
 </head>
 <body>
@@ -162,7 +168,7 @@
     <section id="live-demo">
       <h2>Product Showcase (Prototype / Live App / 2-Min Video)</h2>
       <p>
-        <strong>Current Status:</strong> Build 2: smallest local working version<br />
+        <strong>Current Status:</strong> Build 4: live, with photo ID tested on 18 real gym photos (96% pass, up from 7%)<br />
         <strong>Demo:</strong> A real workout in the local app: three Shoulder Press sets logged with one tap each, weights prefilled from last time, today's workout across two machines, and per-machine history.
       </p>
       <img src="images/build2-snapset.png" alt="SnapSet Build 2 on a phone-width screen: Shoulder Press (shoulders, triceps) with last time's 12 × 30 lb, today's sets 12 × 30, 14 × 20 and 10 × 50 lb, a big orange 'Same again: 10 × 50 lb' button, today's workout listing Chest Press and Shoulder Press with 3 sets each, a Finish workout button, and History buttons for the six machines" style="display:block; width:100%; max-width:320px; height:auto; border:1px solid var(--border); border-radius:8px;" />
@@ -185,6 +191,14 @@
         <li><strong>Accounts:</strong> no sign-in. Each phone gets its own private log, and a log code opens the same log on another device.</li>
         <li><strong>Security:</strong> per-visitor rate limits on the photo and saving routes, a daily photo cap for the whole app, and a $1 spending cap on the AI key. All keys stay on the server.</li>
       </ul>
+      <p><strong>PRD v4 changes (Build 4, from the photo test):</strong></p>
+      <ul>
+        <li><strong>Machines:</strong> 32 machines, named the way the labels at my Planet Fitness name them (was 6).</li>
+        <li><strong>Label first:</strong> if the AI can read the machine's name label, the label wins over its own guess.</li>
+        <li><strong>Never confidently wrong:</strong> when the AI isn't sure, it shows its top 3 guesses to tap instead of one answer. A photo that isn't a gym machine gets "That doesn't look like a gym machine."</li>
+        <li><strong>Model:</strong> switched from DeepSeek v4.1 Flash to GPT-6.1 Terra after testing 4 models on the same photos (96% vs 63% of answers passing every rule, about $0.0016 per photo).</li>
+        <li><strong>Quality bar:</strong> every photo answer must name the right machine, never be confidently wrong, call out non-machines, and take under 5 seconds and 1 cent.</li>
+      </ul>
 
       <h3>2. Scope & Explicit Non-Goals</h3>
       <ul>
@@ -195,12 +209,14 @@
       </ul>
 
       <h3>3. How It Works Under the Hood & Riskiest Assumption (Week 2+)</h3>
-      <p><strong>Riskiest Assumption:</strong> Ensuring the AI vision model can reliably and accurately distinguish between similar-looking gym cable and pin-load machines from a standard gym-floor photo.</p>
+      <p><strong>Riskiest Assumption:</strong> Ensuring the AI vision model can reliably and accurately distinguish between similar-looking gym cable and pin-load machines from a standard gym-floor photo. <strong>Build 4 test:</strong> mostly true once the AI reads the name label and picks from my gym's real machine list: 52 of 54 answers passed every rule.</p>
       <p><strong>Simple Architecture:</strong> [Phone photo of a machine] → [SnapSet server on Render] → [AI vision model via OpenRouter] → [Identified machine & log form] → [Sets saved in Supabase, private to each phone]</p>
       <p><strong>Known Issues:</strong></p>
       <ul>
         <li>One machine can be used for several exercises (like a cable machine), but the app treats each machine as one exercise.</li>
-        <li>The cheap vision model can't identify less common machines (like the ab crunch machine), and the fallback list only has 6 machines.</li>
+        <li>The test scores come from the same 18 photos I used to tune the app and choose the model, so new photos may score a little lower.</li>
+        <li>The Triceps Extension still sometimes comes back as "not sure" (the right answer is first in the top 3).</li>
+        <li>Machines that aren't on the list, like treadmills, get "That doesn't look like a gym machine."</li>
       </ul>
 
       
@@ -208,11 +224,11 @@
       <div class="grid-2">
         <div class="stat-box">
           <div class="stat-label">Cumulative Build Spend</div>
-          <div class="stat-value">$0.03 (OpenRouter)</div>
+          <div class="stat-value">$0.65 (OpenRouter)</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Est. Cost Per User Run</div>
-          <div class="stat-value">[Not yet estimated]</div>
+          <div class="stat-value">~$0.002 per photo</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">User Evidence (Analytics from Build 2)</div>
@@ -272,12 +288,35 @@
       </div>
 
       <div class="log-entry">
-        <h3>Build 4 · Test.py: Choose Track A or Track B (Due Nov 30)</h3>
+        <h3>Build 4 · Track A: Photo ID Quality Test (Due Nov 30)</h3>
         <ul>
-          <li><strong>Chosen track:</strong> [A: 10-case domain eval and one outside target-user review; OR B: 3–5 outside users and replay findings]</li>
-          <li><strong>Results and improvements:</strong> [Before/after evidence; for Track B, fixes to the top three friction points]</li>
-          <li><strong>PRD v4 changes:</strong> [What the evidence changed]</li>
-          <li><strong>Cost & time this week:</strong> $[0.00] · [0] hours</li>
+          <li><strong>Chosen track:</strong> A (output quality). At my Planet Fitness the live app got 8 of 21 machines right, missed every machine not on its 6-machine list, and gave 2 confident wrong answers (an abdominal crunch called "Chest Press" and a triceps extension called "Seated Row").</li>
+          <li><strong>Test set:</strong> 18 photos, each run 3 times (54 answers): 13 real machine photos from my gym, 3 edited copies (blurry, dark, cropped with no label), and 2 non-machines (a water bottle and a locker room).</li>
+          <li><strong>Results and improvements:</strong>
+            <div class="table-wrap">
+              <table class="scorecard">
+                <thead>
+                  <tr><th>Rule</th><th>Before<br />(DeepSeek, 6 machines)</th><th>After fixes<br />(DeepSeek)</th><th>Live<br />(GPT-6.1 Terra)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Answers passing all 4 rules</td><td>4/54 (7%)</td><td>34/54 (63%)</td><td>52/54 (96%)</td></tr>
+                  <tr><td>1. Names the right machine</td><td>7/48 (15%)</td><td>28/48 (58%)</td><td>46/48 (96%)</td></tr>
+                  <tr><td>2. Confidently wrong answers</td><td>11</td><td>3</td><td>0</td></tr>
+                  <tr><td>3. Non-machines say so</td><td>0/6</td><td>6/6</td><td>6/6</td></tr>
+                  <tr><td>4. Under 5 seconds and 1 cent</td><td>28/54 (52%)</td><td>54/54</td><td>54/54</td></tr>
+                  <tr><td>Photos right on all 3 runs</td><td>1/18</td><td>10/18</td><td>17/18</td></tr>
+                  <tr><td>Median time per photo</td><td>4.7 s</td><td>1.0 s</td><td>2.4 s</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <ul>
+              <li>What fixed it: a list of 32 machines with my gym's label names, reading the label first, top 3 guesses when unsure, a "not a gym machine" answer, and a larger photo.</li>
+              <li>Model comparison on the same 54 answers: GPT-6.1 Terra 96%, Claude Haiku 5.5 80%, Gemini 4 Hydrogen 72% (right machines but too slow), DeepSeek 63%.</li>
+              <li>Retested live on my phone: the Biceps Curl, a miss at the gym before, was identified correctly and the set saved.</li>
+            </ul>
+          </li>
+          <li><strong>PRD v4 changes:</strong> 32 machines, label first, top 3 guesses instead of confident wrong answers, and GPT-6.1 Terra as the vision model (see PRD above).</li>
+          <li><strong>Cost & time this week:</strong> $0.62 (OpenRouter: tests and the 4-model comparison; $0.65 total so far) · 8 hours</li>
         </ul>
       </div>
 
