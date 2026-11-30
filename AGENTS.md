@@ -5,7 +5,7 @@
 ## 1. Project Overview
 - **What this repo builds:** SnapSet — snap a photo of a gym machine, see what you logged last time on it, and log today's sets/reps/weight.
 - **Primary user & core workflow:** [See the living PRD in `docs/index.html`]
-- **Tech stack:** Node.js 22 (built-in modules only, no npm packages) / plain HTML+JS page in `public/` / hosted on Render / logs in Supabase, reached only by the server / photo identification via OpenRouter (`deepseek/deepseek-v4.1-flash` vision model, set by `OPENROUTER_MODEL`). The model must answer with one of the 6 machines in `MACHINES` (`server.js`) or "unknown"; the user can correct it with "Not right? Fix it".
+- **Tech stack:** Node.js 22 (built-in modules only, no npm packages) / plain HTML+JS page in `public/` / hosted on Render / logs in Supabase, reached only by the server / photo identification via OpenRouter (`openai/gpt-6.1-terra` vision model, set by `OPENROUTER_MODEL`; chosen 2026-11-30 after a 4-model photo test). The model reads the name label first and picks from the 32 machines in `machines.js`; when unsure it shows its top 3 to tap, and the user can still correct it with "Not right? Fix it".
 - **Main parts:**
   - `server.js`: routes, validation, workout math, the AI call
   - `storage.js`: every database call. Uses the secret key, so every visitor query must filter by `visitor_id`.
@@ -24,7 +24,7 @@
 - **Back up the database:** `node scripts/backup-db.js` (read-only, saves to gitignored `data/backups/`)
 - **Import the old local log:** `node scripts/import-logs.js` previews. `--confirm` writes: ask first.
 - **Windows PowerShell:** if `npm` fails with "running scripts is disabled on this system", use `npm.cmd start` and `npm.cmd test` instead (same commands, no policy change needed)
-- **Run model evals:** not yet. Manual check so far: 2 Wikimedia Commons photos (leg press, lat pulldown) both identified correctly, ~$0.0002–0.0004 per photo.
+- **Run model evals:** `node scripts/eval-photos.js <shrunk photo folder> --passes 3 --stop 0.10` scores private gym photos (labels in `evals/photo-labels.json`) with the 4-rule rubric. Real AI calls: ask first.
 
 ## 3. Non-Negotiable Engineering Rules
 1. **Plan before coding:** Before touching multiple files, propose a brief plan and wait for approval.
@@ -67,7 +67,7 @@ Stop and get the human's explicit OK, each time, before:
 | Key | Value |
 | --- | --- |
 | `OPENROUTER_API_KEY` | secret, same as `.env` |
-| `OPENROUTER_MODEL` | `deepseek/deepseek-v4.1-flash` |
+| `OPENROUTER_MODEL` | `openai/gpt-6.1-terra` |
 | `SUPABASE_URL` | the project URL |
 | `SUPABASE_SECRET_KEY` | secret, starts `sb_secret_`. Never the publishable key. |
 | `NODE_VERSION` | `22` |

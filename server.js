@@ -21,7 +21,7 @@ try {
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, "public");
 const storage = createStorage();
-const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || "deepseek/deepseek-v4.1-flash";
+const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || "openai/gpt-6.1-terra";
 
 // The machines SnapSet knows about (machines.js), as { name: "muscles it works" }.
 // The page, the AI and validation all use this one list.
