@@ -211,6 +211,11 @@
 
       <h3>3. How It Works Under the Hood & Riskiest Assumption (Week 2+)</h3>
       <p><strong>Riskiest Assumption:</strong> Ensuring the AI vision model can reliably and accurately distinguish between similar-looking gym cable and pin-load machines from a standard gym-floor photo. <strong>Build 4 test:</strong> mostly true once the AI reads the name label and picks from my gym's real machine list: 52 of 54 answers passed every rule.</p>
+      <p><strong>How I tested it:</strong></p>
+      <ul>
+        <li><strong>Build 2:</strong> tested the cheap DeepSeek model with real photos. It named common machines but couldn't identify the abdominal crunch, and the fallback list only had 6 machines.</li>
+        <li><strong>Build 4:</strong> tested 18 photos from my gym, 3 times each (54 answers). Answers passing all 4 rules went from 7% to 63% after the fixes, and to 96% after switching to GPT-6.1 Terra.</li>
+      </ul>
       <p><strong>Simple Architecture:</strong> [Phone photo of a machine] → [SnapSet server on Render] → [AI vision model via OpenRouter] → [Identified machine & log form] → [Sets saved in Supabase, private to each phone]</p>
       <p><strong>Known Issues:</strong></p>
       <ul>
@@ -229,7 +234,8 @@
         </div>
         <div class="stat-box">
           <div class="stat-label">Est. Cost Per User Run</div>
-          <div class="stat-value">~$0.002 per photo</div>
+          <div class="stat-value">~$0.0016 per photo (GPT-6.1 Terra, measured in the Build 4 photo test)</div>
+          <p>Builds 2–3 with DeepSeek: about $0.0002–$0.0004 per photo.</p>
         </div>
         <div class="stat-box">
           <div class="stat-label">User Evidence (Analytics from Build 2)</div>
@@ -279,7 +285,7 @@
               <li>Each phone gets its own private log with no sign-in, and a log code opens the same log on another device.</li>
               <li>Rate limits (10 photos and 20 changes a minute per visitor) return 429 when someone goes over.</li>
               <li>PostHog and session replay work on the live site, with typed text hidden.</li>
-              <li>A security audit found and fixed 10 issues. Full results are in <a href="https://github.com/building-with-ai-f26/Noguem05---Snapset/blob/main/SECURITY.md">SECURITY.md</a>.</li>
+              <li>A security audit found and fixed 10 issues. Full results are in <a href="https://github.com/building-with-ai-f26/noguem05-snapset/blob/main/SECURITY.md">SECURITY.md</a>.</li>
             </ul>
           </li>
           <li><strong>What broke / changed in PRD:</strong> Photo ID failed on the live site because of a one-letter typo in a Render environment variable (OPENROUTER_MODEL said deepseek-v4.1-flas instead of deepseek-v4.1-flash). I found it by reading Render's logs, fixed the value, and redeployed.</li>

@@ -15,7 +15,7 @@
 
 ## 2. Commands
 - **Install:** install Node.js 22+ (LTS) from nodejs.org, which includes npm. Check with `node -v`. There are no npm packages, so `npm install` isn't needed.
-- **Get the code:** `git clone https://github.com/building-with-ai-f26/Noguem05---Snapset.git`, then `cd Noguem05---Snapset`
+- **Get the code:** `git clone https://github.com/building-with-ai-f26/noguem05-snapset.git`, then `cd noguem05-snapset`
 - **One-time setup:** `Copy-Item .env.example .env`, then fill in `OPENROUTER_API_KEY`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `.env` (never commit `.env`)
 - **Run locally:** `npm start` → open http://localhost:3000 (stop with Ctrl+C)
 - **Careful:** `npm start` with a filled `.env` uses the REAL database. Sets you log or delete locally are real.
