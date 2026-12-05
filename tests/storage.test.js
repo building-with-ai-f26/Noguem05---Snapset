@@ -165,6 +165,33 @@ test("the backup reads past Supabase's 1000-row page", TIMEOUT, async (t) => {
   assert.strictEqual(new Set(all.map((r) => r.id)).size, 2345);
 });
 
+test("Download my log: a CSV of only my sets, all of them, past the 1000-row page", TIMEOUT, async (t) => {
+  const { call, db } = await startServer(t);
+  const code = newCode();
+  const mine = hashCode(code);
+  for (let i = 0; i < 1203; i++) {
+    db.state.rows.push({ id: `id-${i}`, created_at: new Date(Date.UTC(2026, 0, 1) + i).toISOString(),
+      visitor_id: mine, machine: "Leg Press", date: "2026-11-20", sets: 1, reps: 10, weight: i });
+  }
+  db.state.rows.push({ id: "theirs", created_at: "2026-11-20", visitor_id: hashCode(newCode()),
+    machine: "Chest Press", date: "2026-11-20", sets: 1, reps: 5, weight: 999 });
+
+  const res = await call("/api/export", { headers: { Cookie: `snapset_log=${code}` } });
+  assert.strictEqual(res.status, 200);
+  assert.match(res.headers.get("content-type"), /^text\/csv/);
+  assert.match(res.headers.get("content-disposition"), /^attachment; filename="snapset-log-\d{4}-\d{2}-\d{2}\.csv"$/);
+  assert.strictEqual(res.headers.get("cache-control"), "no-store");
+  const lines = (await res.text()).trim().split("\r\n");
+  assert.strictEqual(lines.length, 1 + 1203, "header + every one of my sets");
+  assert.strictEqual(lines[1], "2026-11-20,Leg Press,1,10,0", "oldest first");
+  assert.strictEqual(lines[1203], "2026-11-20,Leg Press,1203,10,1202");
+  assert.ok(!lines.some((l) => l.includes("Chest Press")), "never another visitor's sets");
+
+  // Raw bytes: .text() would hide the BOM that tells Excel the file is UTF-8
+  const noCookie = Buffer.from(await (await call("/api/export")).arrayBuffer()).toString("utf8");
+  assert.strictEqual(noCookie, "﻿Date,Machine,Set,Reps,Weight (lb)\r\n", "no log yet: just the BOM and header");
+});
+
 test("schema.sql and server.js list the same machines", () => {
   const sql = fs.readFileSync(path.join(__dirname, "..", "supabase", "schema.sql"), "utf8");
   const namesIn = (text) => text.match(/machine in \(([\s\S]*?)\)\)/)[1].match(/'(?:[^']|'')+'/g).map((s) => s.slice(1, -1).replace(/''/g, "'"));

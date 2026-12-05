@@ -84,6 +84,27 @@ function workoutSummary(logs, date) {
   return { date, machines, totalSets: countSets(todays), increases };
 }
 
+// "Download my log": every set as a CSV file that Excel opens directly.
+// Set numbers count up within each machine on each day, like the table on the page.
+function logsToCsv(logs) {
+  const cell = (value) => {
+    let text = String(value);
+    // A cell starting with = + - @ would run as a formula in Excel: make it plain text
+    if (typeof value === "string" && /^[=+\-@\t\r]/.test(text)) text = "'" + text;
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  const counts = new Map();
+  const rows = logs.map((l) => {
+    const key = `${l.date}|${l.machine}`;
+    const first = (counts.get(key) || 0) + 1;
+    const last = first + (l.sets || 1) - 1; // an old entry can hold several sets
+    counts.set(key, last);
+    return [l.date, l.machine, first === last ? first : `${first}-${last}`, l.reps, l.weight];
+  });
+  const lines = [["Date", "Machine", "Set", "Reps", "Weight (lb)"], ...rows].map((r) => r.map(cell).join(","));
+  return "﻿" + lines.join("\r\n") + "\r\n"; // the BOM tells Excel it's UTF-8
+}
+
 // ---- Validation ----
 
 // hasOwn, so built-in names like "constructor" don't count as machines
@@ -339,6 +360,16 @@ async function handle(req, res) {
     return sendJson(res, 200, workoutSummary(await myLogs(), today()));
   }
 
+  // GET /api/export -> all my sets as a CSV download
+  if (req.method === "GET" && url.pathname === "/api/export") {
+    const csv = logsToCsv(owner ? await storage.listAll(owner) : []);
+    res.writeHead(200, {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="snapset-log-${today()}.csv"`,
+    });
+    return res.end(csv);
+  }
+
   // POST /api/code -> this browser's log code, to type on another device
   if (req.method === "POST" && url.pathname === "/api/code") {
     const mine = code || newCode();
@@ -423,5 +454,5 @@ if (require.main === module) {
 }
 
 module.exports = {
-  historyFor, workoutSummary, parseIdentification, machineFromLabel, identifyMachine, today, MACHINES,
+  historyFor, workoutSummary, logsToCsv, parseIdentification, machineFromLabel, identifyMachine, today, MACHINES,
 };

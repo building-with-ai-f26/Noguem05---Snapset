@@ -51,3 +51,27 @@ test("old multi-set entries count every set in the total", () => {
 test("an empty day gives an empty summary", () => {
   assert.deepStrictEqual(workoutSummary([], "2026-11-14"), { date: "2026-11-14", machines: [], totalSets: 0, increases: [] });
 });
+
+test("CSV export: header, set numbers per machine per day, old multi-set entries, Excel-safe", () => {
+  const { logsToCsv } = require("../server.js");
+  const csv = logsToCsv([
+    set("Leg Press", "2026-11-01", 10, 180),
+    set("Leg Press", "2026-11-01", 8, 190),
+    set("Chest Press", "2026-11-01", 8, 92.5),
+    { machine: "Seated Row", date: "2026-11-01", sets: 3, reps: 10, weight: 70 }, // pre-Build-2 entry
+    set("Leg Press", "2026-11-02", 10, 200), // a new day starts again at set 1
+    set('=HYPERLINK("x"), "y"', "2026-11-02", 1, 1), // can't happen (machines are a fixed list), but stays plain text
+  ]);
+  assert.ok(csv.startsWith("﻿"), "starts with a BOM so Excel reads UTF-8");
+  assert.deepStrictEqual(csv.slice(1).split("\r\n"), [
+    "Date,Machine,Set,Reps,Weight (lb)",
+    "2026-11-01,Leg Press,1,10,180",
+    "2026-11-01,Leg Press,2,8,190",
+    "2026-11-01,Chest Press,1,8,92.5",
+    "2026-11-01,Seated Row,1-3,10,70",
+    "2026-11-02,Leg Press,1,10,200",
+    `2026-11-02,"'=HYPERLINK(""x""), ""y""",1,1,1`,
+    "",
+  ]);
+  assert.strictEqual(logsToCsv([]), "﻿Date,Machine,Set,Reps,Weight (lb)\r\n");
+});

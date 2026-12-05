@@ -82,6 +82,7 @@
     .primary { background: var(--pink); }
     .secondary { background: var(--teal); }
     .primary:active, .secondary:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #14121a; }
+    a.button { display: block; text-align: center; text-decoration: none; padding: 12px; border-radius: 10px; margin-top: 12px; }
     .big { font-size: 21px; padding: 16px 8px; margin-top: 14px; text-transform: none; letter-spacing: 0; }
     .big:disabled { background: var(--soft); color: var(--muted); border-color: var(--muted); box-shadow: none; cursor: default; }
     .link { background: none; color: var(--heading); padding: 4px 0; width: auto; text-decoration: underline; font-size: 14px; font-weight: 700; }
@@ -248,6 +249,9 @@
     <section id="logAccess" class="ph-no-capture">
       <h2>Your log</h2>
       <p class="muted" style="margin:0; font-size:14px">This browser has its own private log. No sign-in needed.</p>
+      <!-- A plain link: the browser downloads the CSV file the server sends -->
+      <a id="download" class="secondary button" href="/api/export" download>📼 Download my log</a>
+      <p class="muted" style="margin:6px 0 0; font-size:13px">Every set you've logged, as a CSV file for Excel or Google Sheets.</p>
       <button id="codeToggle" class="link" type="button">Use my log on another device</button>
       <div id="codeArea" hidden>
         <button id="codeShow" class="secondary" type="button">Show this log's code</button>
@@ -586,6 +590,8 @@
         `<p>${s.totalSets} total sets</p>` + ups;
       box.querySelector(".cheer").textContent = pick("done");
     });
+
+    $("download").addEventListener("click", () => track("log_downloaded"));
 
     // ---- Your log code (never sent to PostHog) ----
 

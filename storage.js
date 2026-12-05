@@ -45,6 +45,19 @@ function createStorage(url = process.env.SUPABASE_URL, key = process.env.SUPABAS
       return (await request("GET", params)).reverse();
     },
 
+    // EVERY set of one visitor, oldest first, reading page by page past the 1000-row limit.
+    // For "Download my log".
+    async listAll(visitor) {
+      const all = [];
+      for (;;) {
+        const page = await request("GET", {
+          visitor_id: `eq.${visitor}`, select: COLUMNS, order: "date.asc,created_at.asc,id.asc", limit: MAX_ROWS, offset: all.length,
+        });
+        all.push(...page);
+        if (page.length < MAX_ROWS) return all;
+      }
+    },
+
     async add(visitor, entry) {
       const [saved] = await request("POST", { select: COLUMNS }, { ...entry, visitor_id: visitor });
       return saved;
