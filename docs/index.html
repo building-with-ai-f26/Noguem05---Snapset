@@ -158,7 +158,8 @@
       <h1>Snapset</h1>
       <p class="tagline">SnapSet helps efficient (not lazy!) gymgoers spend more time putting in reps and less time logging them: snap a photo of a machine, see what you lifted last time, and log today's sets in seconds.</p>
       <div class="cta-row">
-        <a class="btn" href="#live-demo" onclick="window.posthog && posthog.capture('clicked_try_product')">See the Product →</a>
+        <a class="btn" href="https://noguem05-snapset.onrender.com" onclick="window.posthog && posthog.capture('clicked_open_live_app')">Open the Live App →</a>
+        <a class="btn btn-secondary" href="#live-demo" onclick="window.posthog && posthog.capture('clicked_try_product')">See the Product</a>
         <a class="btn btn-secondary" href="#prd" onclick="window.posthog && posthog.capture('clicked_read_prd')">Read the Living PRD</a>
         <a class="btn btn-secondary" href="#build-log" onclick="window.posthog && posthog.capture('clicked_build_log')">Weekly Build Log</a>
       </div>
@@ -168,7 +169,9 @@
     <section id="live-demo">
       <h2>Product Showcase (Prototype / Live App / 2-Min Video)</h2>
       <p>
-        <strong>Current Status:</strong> Build 4: live, with photo ID tested on 18 real gym photos (96% pass, up from 7%)<br />
+        <strong>Current Status:</strong> Build 5: final version, live with the 90s retro design, workout summary, history, personal bests and CSV download<br />
+        <strong>Live app:</strong> <a href="https://noguem05-snapset.onrender.com">noguem05-snapset.onrender.com</a> (free hosting: the first visit after 15 idle minutes takes about a minute to wake up)<br />
+        <strong>2-minute video:</strong> [VIDEO LINK: coming soon]<br />
         <strong>Demo:</strong> A real workout in the local app: three Shoulder Press sets logged with one tap each, weights prefilled from last time, today's workout across two machines, and per-machine history.
       </p>
       <img src="images/build2-snapset.png" alt="SnapSet Build 2 on a phone-width screen: Shoulder Press (shoulders, triceps) with last time's 12 × 30 lb, today's sets 12 × 30, 14 × 20 and 10 × 50 lb, a big orange 'Same again: 10 × 50 lb' button, today's workout listing Chest Press and Shoulder Press with 3 sets each, a Finish workout button, and History buttons for the six machines" style="display:block; width:100%; max-width:320px; height:auto; border:1px solid var(--border); border-radius:8px;" />
@@ -200,6 +203,24 @@
         <li><strong>Quality bar:</strong> every photo answer must name the right machine, never be confidently wrong, call out non-machines, and take under 5 seconds and 1 cent.</li>
         <li><strong>Next build ideas (from the outside check):</strong> show my usual machines first; exercise buttons for the cable tower; fix the remaining misses (abdominal crunch, triceps extension); make the log code easier to understand; a progress summary after a workout; look into the slow first load.</li>
       </ul>
+      <p><strong>PRD v5 changes (Build 5, final version):</strong></p>
+      <ul>
+        <li><strong>90s retro design:</strong> a "Max Volume" look with big text that's easy to read on a phone between sets, rotating 90s phrases, and gender-neutral wording.</li>
+        <li><strong>TODAY'S PUMP:</strong> today's workout at a glance, every machine and set in one compact table.</li>
+        <li><strong>REWIND:</strong> my history, with a dropdown of the machines I've logged (most recent first) and this week's numbers.</li>
+        <li><strong>Weekly stats and personal bests:</strong> a "This week" summary, and a "New personal best!" starburst when I lift heavier than ever on a machine.</li>
+        <li><strong>Finish-workout animation:</strong> an old TV turning off, then a "WORKOUT COMPLETE!" celebration with my workout summary.</li>
+        <li><strong>Download my log:</strong> one tap saves every set as a CSV file I can open in Excel or Google Sheets, so my data is never stuck in the app.</li>
+        <li><strong>Easier fixes:</strong> the "Not right? Fix it" picker shows my 5 most recent machines first, then every machine A to Z, in bigger text.</li>
+      </ul>
+      <p><strong>Future roadmap (not built yet):</strong></p>
+      <ul>
+        <li>Exercise buttons for machines with several exercises, like the cable tower.</li>
+        <li>Fix the remaining photo misses (abdominal crunch, triceps extension) and test photos from other gyms and angles.</li>
+        <li>Make the log code for other devices easier to understand.</li>
+        <li>Look into the slow first load when the free host is asleep.</li>
+        <li>Read the weight from the weight stack (tried in Build 1 and parked; needs a better model).</li>
+      </ul>
 
       <h3>2. Scope & Explicit Non-Goals</h3>
       <ul>
@@ -230,7 +251,7 @@
       <div class="grid-2">
         <div class="stat-box">
           <div class="stat-label">Cumulative Build Spend</div>
-          <div class="stat-value">$0.65 (OpenRouter)</div>
+          <div class="stat-value">About $0.71 (OpenRouter)</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Est. Cost Per User Run</div>
@@ -355,9 +376,28 @@
       <div class="log-entry">
         <h3>Build 5 · Ship.installer: Launch Ops, Rollback Check & 2-Min Video (Due Dec 7)</h3>
         <ul>
-          <li><strong>Launch Ops & Safety:</strong> [Verified no exposed keys, set spend cap, tested 2-minute rollback]</li>
-          <li><strong>2-Minute Video & Final Polish:</strong> [Link/embed above]</li>
-          <li><strong>Cost & time this week:</strong> $[0.00] · [0] hours</li>
+          <li><strong>What shipped:</strong> the final version of SnapSet, live at <a href="https://noguem05-snapset.onrender.com">noguem05-snapset.onrender.com</a>:
+            <ul>
+              <li>A 90s retro redesign with big, easy-to-read text.</li>
+              <li>"Download my log": every set as a CSV file.</li>
+              <li>TODAY'S PUMP: today's workout summary.</li>
+              <li>REWIND: history with a machine dropdown and this week's numbers.</li>
+              <li>Weekly stats and personal bests.</li>
+              <li>A finish-workout animation: an old TV turning off, then a "WORKOUT COMPLETE!" celebration.</li>
+            </ul>
+          </li>
+          <li><strong>What I learned:</strong> design changes made the app more fun to use, not just nicer to look at. Testing on my own phone caught problems I didn't see on my laptop: text that was too small, and machines sorted in an order that was hard to scan.</li>
+          <li><strong>What broke:</strong> the first version of the redesign was cluttered, with the same information shown in several places. I fixed it by removing the repeats and switching history to a dropdown.</li>
+          <li><strong>Launch Ops & Safety:</strong>
+            <ul>
+              <li><strong>No exposed keys:</strong> checked the browser code, the live site and the full Git history. No API keys anywhere; the only key on the page is PostHog's public project token, which is meant to be public. The AI and database keys live only on the server (in <code>.env</code> locally and in Render's settings).</li>
+              <li><strong>Spending cap:</strong> [SPENDING CAP SCREENSHOT: coming soon]</li>
+              <li><strong>Rollback test:</strong> [ROLLBACK TEST RESULT: coming soon]</li>
+            </ul>
+          </li>
+          <li><strong>Outside tester (PostHog):</strong> [OUTSIDE TESTER POSTHOG SCREENSHOT: coming soon]</li>
+          <li><strong>2-Minute Video:</strong> [VIDEO LINK: coming soon]</li>
+          <li><strong>Cost & time this week:</strong> about $0.06 (OpenRouter; about $0.71 total) · [X] hours</li>
         </ul>
       </div>
     </section>
