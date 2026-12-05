@@ -76,12 +76,58 @@ function workoutSummary(logs, date) {
   const todays = logs.filter((l) => l.date === date);
   const machines = [...new Set(todays.map((l) => l.machine))];
   const increases = [];
+  const personalBests = [];
   for (const machine of machines) {
     const previous = historyFor(machine, logs).find((s) => s.date < date);
     const now = topWeight(todays.filter((l) => l.machine === machine));
     if (previous && now > previous.topWeight) increases.push({ machine, from: previous.topWeight, to: now });
+    const pb = personalBest(machine, logs, date, date);
+    if (pb) personalBests.push(pb);
   }
-  return { date, machines, totalSets: countSets(todays), increases };
+  return { date, machines, totalSets: countSets(todays), increases, personalBests };
+}
+
+// A personal best: between `from` and `to` (dates), your top weight on a machine beat every
+// session before `from`. A first-ever session isn't a PB: there's nothing to beat yet.
+function personalBest(machine, logs, from, to) {
+  const sessions = historyFor(machine, logs);
+  const before = sessions.filter((s) => s.date < from);
+  const during = sessions.filter((s) => s.date >= from && s.date <= to);
+  if (!before.length || !during.length) return null;
+  const old = Math.max(...before.map((s) => s.topWeight));
+  const now = Math.max(...during.map((s) => s.topWeight));
+  return now > old ? { machine, from: old, to: now } : null;
+}
+
+// Monday to Sunday around a YYYY-MM-DD date. Plain calendar math on the date string.
+function weekOf(date) {
+  const day = new Date(date + "T00:00:00Z");
+  const monday = new Date(day);
+  monday.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+  const sunday = new Date(monday);
+  sunday.setUTCDate(monday.getUTCDate() + 6);
+  return { start: monday.toISOString().slice(0, 10), end: sunday.toISOString().slice(0, 10) };
+}
+
+// For the REWIND card: the machines you've logged (most recent first), and this week's numbers.
+function progress(logs, date) {
+  // Logs come oldest first, in the order you logged them: reversed, the last machine you used leads
+  const machines = [...new Set([...logs].reverse().map((l) => l.machine))];
+  const { start, end } = weekOf(date);
+  const week = logs.filter((l) => l.date >= start && l.date <= end);
+  // A machine's week PB: from its first PB day this week (same rule as "Finish workout"),
+  // the old best before that day → the week's top weight
+  const personalBests = [...new Set(week.map((l) => l.machine))]
+    .map((m) => {
+      const days = [...new Set(week.filter((l) => l.machine === m).map((l) => l.date))].sort();
+      const firstPbDay = days.find((d) => personalBest(m, logs, d, d));
+      return firstPbDay && personalBest(m, logs, firstPbDay, end);
+    })
+    .filter(Boolean);
+  return {
+    machines,
+    week: { start, end, workouts: new Set(week.map((l) => l.date)).size, totalSets: countSets(week), personalBests },
+  };
 }
 
 // "Download my log": every set as a CSV file that Excel opens directly.
@@ -335,6 +381,8 @@ async function handle(req, res) {
   const code = readCode(req);
   const owner = code && hashCode(code);
   const myLogs = (filter) => (owner ? storage.list(owner, filter) : []);
+  // Every set, not just the newest 1000: a personal best must beat ALL earlier sessions
+  const allMyLogs = () => (owner ? storage.listAll(owner) : []);
   const machineParam = url.searchParams.get("machine");
   const id = url.searchParams.get("id");
 
@@ -357,12 +405,17 @@ async function handle(req, res) {
 
   // GET /api/summary -> today's "Finish workout" summary
   if (req.method === "GET" && url.pathname === "/api/summary") {
-    return sendJson(res, 200, workoutSummary(await myLogs(), today()));
+    return sendJson(res, 200, workoutSummary(await allMyLogs(), today()));
+  }
+
+  // GET /api/progress -> machines you've logged + this week's workouts, sets and personal bests
+  if (req.method === "GET" && url.pathname === "/api/progress") {
+    return sendJson(res, 200, progress(await allMyLogs(), today()));
   }
 
   // GET /api/export -> all my sets as a CSV download
   if (req.method === "GET" && url.pathname === "/api/export") {
-    const csv = logsToCsv(owner ? await storage.listAll(owner) : []);
+    const csv = logsToCsv(await allMyLogs());
     res.writeHead(200, {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="snapset-log-${today()}.csv"`,
@@ -454,5 +507,5 @@ if (require.main === module) {
 }
 
 module.exports = {
-  historyFor, workoutSummary, logsToCsv, parseIdentification, machineFromLabel, identifyMachine, today, MACHINES,
+  historyFor, workoutSummary, weekOf, progress, logsToCsv, parseIdentification, machineFromLabel, identifyMachine, today, MACHINES,
 };

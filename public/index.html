@@ -140,6 +140,15 @@
       border: 2px solid var(--line); font-size: 14px; font-weight: 600;
     }
     .chips button.on { background: var(--yellow); color: #14121a; border-color: #14121a; font-weight: 800; }
+    .week-title { margin: 0 0 8px; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; text-align: center; }
+    .stats div { background: var(--soft); border-radius: 10px; padding: 8px 4px; }
+    .stats b { display: block; font: italic 900 30px/1.1 var(--chunky); font-variant-numeric: tabular-nums; }
+    .stats span { font-size: 13px; color: var(--muted); }
+    .pbs { list-style: none; padding: 0; margin: 8px 0 0; }
+    .pbs li { padding: 3px 0; font-weight: 700; }
+    .pbs li::before, .pb::before { content: "★ "; color: var(--pink); }
+    .pb { font-weight: 800; }
     .session { padding: 8px 0; border-bottom: 2px dashed var(--line); }
     .session:last-child { border-bottom: 0; }
     #myCode { font: 700 18px ui-monospace, monospace; text-align: center; margin: 12px 0 4px; user-select: all; }
@@ -201,7 +210,6 @@
       <p id="lastSession" class="muted"></p>
 
       <div id="logArea" hidden>
-        <h3>Today's routine</h3>
         <p id="setsHint" class="hint muted" hidden>✏️ Tap a set to edit</p>
         <table class="sets">
           <thead><tr><th scope="col">Set</th><th scope="col">Reps</th><th scope="col">Weight</th></tr></thead>
@@ -233,16 +241,28 @@
     </section>
 
     <section>
-      <h2>Cool down</h2>
+      <h2>Today's pump</h2>
       <div id="workout"><p class="muted">Nothing logged yet today.</p></div>
       <button id="finish" class="secondary" type="button" style="margin-top:12px">🏁 Finish workout!</button>
       <div id="summary" hidden></div>
     </section>
 
     <section>
-      <h2>History</h2>
-      <div id="historyChips" class="chips"></div>
-      <div id="historyView"></div>
+      <h2>Rewind</h2>
+      <p id="rewindEmpty" class="muted">Press play on your first workout!</p>
+      <div id="rewind" hidden>
+        <p class="week-title"><strong>This week</strong> <span id="weekDates" class="muted"></span></p>
+        <div class="stats">
+          <div><b id="weekWorkouts">0</b><span>workouts</span></div>
+          <div><b id="weekSets">0</b><span>sets</span></div>
+          <div><b id="weekPbs">0</b><span>PBs</span></div>
+        </div>
+        <ul id="weekPbList" class="pbs"></ul>
+        <label for="historyMachine" style="margin-top:14px">Machine</label>
+        <!-- Only machines you've logged, starting on the one you're using -->
+        <select id="historyMachine"></select>
+        <div id="historyView"></div>
+      </div>
     </section>
 
     <!-- ph-no-capture: PostHog records neither clicks nor replay in this card, because the code works like a password -->
@@ -329,16 +349,10 @@
     // Load the machine list from the server (one shared list)
     getJson("/api/machines").then((m) => {
       MACHINES = m;
-      for (const name of Object.keys(m)) {
-        $("machine").add(new Option(name, name));
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.textContent = name;
-        chip.addEventListener("click", () => showHistory(name));
-        $("historyChips").append(chip);
-      }
+      for (const name of Object.keys(m)) $("machine").add(new Option(name, name));
     });
     loadToday();
+    loadProgress();
 
     // ---- 1. Snap ----
 
@@ -427,6 +441,8 @@
         : "First time on this machine.";
       renderMachineToday();
       prefill();
+      // REWIND follows the machine you're on, if you've logged it before
+      if (loggedMachines.includes(machine) && historyMachine !== machine) showHistory(machine);
     }
 
     const setsOnMachine = () => todayLogs.filter((l) => l.machine === $("machine").value);
@@ -475,7 +491,7 @@
           : lastSession && saved.weight > lastSession.topWeight ? "up" : "set";
         cheer($("status"), kind, `Set ${setsOnMachine().length} saved: ${fmt(saved)}` + (kind === "pb" ? " · New personal best!" : ""));
         prefill();
-        refreshHistoryIfShowing(machine);
+        loadProgress();
       } catch (err) {
         $("status").textContent = err.message;
         updateLogButton();
@@ -534,7 +550,7 @@
       await loadToday();
       prefill();
       $("status").textContent = message;
-      refreshHistoryIfShowing($("machine").value);
+      loadProgress();
     }
 
     $("editCancel").addEventListener("click", closeEditor);
@@ -563,14 +579,16 @@
       box.innerHTML = "";
       const machines = [...new Set(todayLogs.map((l) => l.machine))];
       if (!machines.length) { box.innerHTML = '<p class="muted">Nothing logged yet today.</p>'; return; }
+      // One short line per machine: "Leg Press · 5 sets · top 200 lb"
       for (const m of machines) {
         const sets = todayLogs.filter((l) => l.machine === m);
         const count = sets.reduce((n, s) => n + (s.sets || 1), 0);
+        const top = Math.max(...sets.map((s) => s.weight));
         const div = document.createElement("div");
         div.className = "machine-today";
-        div.innerHTML = "<strong></strong><div class='muted'></div>";
-        div.firstChild.textContent = `${m} · ${count} set${count === 1 ? "" : "s"}`;
-        div.lastChild.textContent = sets.map(fmt).join(" · ");
+        div.innerHTML = "<strong></strong><span></span>";
+        div.firstChild.textContent = m;
+        div.lastChild.textContent = ` · ${count} set${count === 1 ? "" : "s"} · top ${top} lb`;
         box.append(div);
       }
     }
@@ -581,8 +599,12 @@
       const box = $("summary");
       box.hidden = false;
       if (!s.machines.length) { box.innerHTML = "<p>No sets logged today yet. Go lift something! 💪</p>"; return; }
+      // Every personal best is also an increase: show it once, as a PB
+      const isPb = (machine) => s.personalBests.some((p) => p.machine === machine);
       const ups = s.increases.length
-        ? s.increases.map((i) => `<p class="up">▲ ${i.machine}: ${i.from} → ${i.to} lb</p>`).join("")
+        ? s.increases.map((i) => isPb(i.machine)
+          ? `<p class="pb">NEW PB! ${i.machine}: ${i.from} → ${i.to} lb</p>`
+          : `<p class="up">▲ ${i.machine}: ${i.from} → ${i.to} lb</p>`).join("")
         : '<p class="muted">No weight increases vs last time. Consistency counts too.</p>';
       box.innerHTML =
         `<p><span class="cheer"></span></p>` +
@@ -616,12 +638,42 @@
 
     // ---- History ----
 
-    let historyMachine = null;
+    let historyMachine = null; // the machine REWIND is showing
+    let loggedMachines = [];   // machines you've logged, most recent first
+    const shortDate = (d) => new Date(d + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
+    // REWIND: this week's numbers + a dropdown of the machines you've logged
+    async function loadProgress() {
+      const p = await getJson("/api/progress");
+      loggedMachines = p.machines;
+      $("rewindEmpty").hidden = loggedMachines.length > 0;
+      $("rewind").hidden = !loggedMachines.length;
+      if (!loggedMachines.length) return;
+
+      const w = p.week;
+      $("weekDates").textContent = `${shortDate(w.start)} – ${shortDate(w.end)}`;
+      $("weekWorkouts").textContent = w.workouts;
+      $("weekSets").textContent = w.totalSets;
+      $("weekPbs").textContent = w.personalBests.length;
+      $("weekPbList").replaceChildren(...w.personalBests.map((pb) => {
+        const li = document.createElement("li");
+        li.textContent = `${pb.machine}: ${pb.from} → ${pb.to} lb`;
+        return li;
+      }));
+
+      $("historyMachine").replaceChildren(...loggedMachines.map((m) => new Option(m, m)));
+      // Start on the machine you're using; else stay where you were; else your latest machine
+      const current = $("machine").value;
+      showHistory(loggedMachines.includes(current) ? current
+        : loggedMachines.includes(historyMachine) ? historyMachine : loggedMachines[0]);
+    }
+    $("historyMachine").addEventListener("change", () => showHistory($("historyMachine").value));
 
     async function showHistory(machine) {
       historyMachine = machine;
-      for (const chip of $("historyChips").children) chip.classList.toggle("on", chip.textContent === machine);
+      $("historyMachine").value = machine;
       const sessions = await getJson("/api/history?machine=" + encodeURIComponent(machine));
+      if (historyMachine !== machine) return; // you switched machines while this loaded
       const view = $("historyView");
       view.innerHTML = "";
       if (!sessions.length) { view.innerHTML = '<p class="muted">Press play on your first workout!</p>'; return; }
@@ -636,18 +688,28 @@
         view.append(lineChart([...sessions].reverse())); // oldest → newest, left → right
       }
 
-      for (const s of sessions) { // newest first
+      // The 3 newest sessions; the rest one tap away, so the card stays short
+      const SHOWN = 3;
+      sessions.forEach((s, i) => { // newest first
         const div = document.createElement("div");
         div.className = "session";
+        div.hidden = i >= SHOWN;
         div.innerHTML = "<strong></strong><div class='muted'></div>";
         div.firstChild.textContent = `${prettyDate(s.date)} · top ${s.topWeight} lb`;
         div.lastChild.textContent = s.sets.map((x) => fmt(x) + (x.sets > 1 ? ` (${x.sets} sets)` : "")).join(" · ");
         view.append(div);
+      });
+      if (sessions.length > SHOWN) {
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "link";
+        more.textContent = `Show all ${sessions.length} sessions`;
+        more.addEventListener("click", () => {
+          view.querySelectorAll(".session").forEach((d) => (d.hidden = false));
+          more.remove();
+        });
+        view.append(more);
       }
-    }
-
-    function refreshHistoryIfShowing(machine) {
-      if (historyMachine === machine) showHistory(machine);
     }
 
     // A small hand-drawn SVG line chart: one point per session, hover/tap for details.
@@ -664,7 +726,7 @@
       const grid = ticks.map((t) =>
         `<line class="grid" x1="${left}" x2="${W - right}" y1="${y(t)}" y2="${y(t)}"/>` +
         `<text x="${left - 6}" y="${y(t) + 3}" text-anchor="end">${t}</text>`).join("");
-      const short = (d) => new Date(d + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      const short = shortDate;
       const xLabels =
         `<text x="${x(0)}" y="${H - 6}" text-anchor="start">${short(sessions[0].date)}</text>` +
         `<text x="${x(sessions.length - 1)}" y="${H - 6}" text-anchor="end">${short(sessions[sessions.length - 1].date)}</text>`;

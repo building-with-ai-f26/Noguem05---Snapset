@@ -50,6 +50,8 @@ test("another visitor can't read, edit or delete my sets", TIMEOUT, async (t) =>
     assert.deepStrictEqual((await them("/api/history?machine=Leg%20Press")).data, []);
     assert.strictEqual((await them("/api/last?machine=Leg%20Press")).data, null);
     assert.strictEqual((await them("/api/summary")).data.totalSets, 0);
+    assert.deepStrictEqual((await them("/api/progress")).data.machines, []);
+    assert.strictEqual((await them("/api/progress")).data.week.totalSets, 0);
     assert.strictEqual((await them(`/api/log?id=${data.id}`, "PUT", { reps: 1, weight: 1 })).status, 404);
     assert.strictEqual((await them(`/api/log?id=${data.id}`, "DELETE")).status, 404);
   }
