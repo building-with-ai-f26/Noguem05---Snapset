@@ -87,6 +87,10 @@
     .big:disabled { background: var(--soft); color: var(--muted); border-color: var(--muted); box-shadow: none; cursor: default; }
     .link { background: none; color: var(--heading); padding: 4px 0; width: auto; text-decoration: underline; font-size: 14px; font-weight: 700; }
     @media (prefers-color-scheme: light) { .link { color: var(--purple); } }
+    /* "Not right? Fix it": big enough to read and tap at the gym */
+    #fix { font-size: 19px; padding: 10px 0; }
+    #picker label { font-size: 18px; }
+    #machine { font-size: 20px; font-weight: 600; padding: 14px 12px; }
     .muted { color: var(--muted); }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
@@ -260,7 +264,6 @@
   <main>
     <p id="appError" role="alert" hidden></p>
     <section>
-      <h2>Warm-up</h2>
       <!-- capture="environment" opens the back camera on phones -->
       <label for="photo" class="camera primary">📷 Snap that machine!</label>
       <input id="photo" type="file" accept="image/*" capture="environment">
@@ -369,7 +372,7 @@
 
     // 90s flavor around the plain numbers. pick() never repeats the line it showed last time.
     const SAY = {
-      set: ["Feel the burn!", "Pump it up!", "Work it!", "You go, girl!", "Keep it movin'!", "Squeeze it!", "Bring it!"],
+      set: ["Feel the burn!", "Pump it up!", "Work it!", "You go, champ!", "Keep it movin'!", "Squeeze it!", "Bring it!"],
       up: ["Way to go!", "Booyah!", "Stronger than yesterday!"],
       pb: ["Totally radical!", "Tubular!", "All that and a bag of chips!", "Da bomb!", "Off the hook!"],
       done: [
@@ -378,7 +381,7 @@
         "Ding ding! Round over!", "You're the champ!", "Total knockout!", "Tiger mode: activated!",
         "Victory lap!", "You just ran the stairs!", "No pain, no gain!", "Go for the burn!",
         "Grab your leg warmers, you're done!", "Sweat it out, rock it out!", "Bodacious!",
-        "Rad workout, dude!", "Bust a move, you did it!", "Cowabunga!",
+        "Rad workout, friend!", "Bust a move, you did it!", "Cowabunga!",
         "Hasta la vista, sweat!", "Suns out, guns out!", "Suns out, buns out!", "Sweat and sparkle!",
         "You're fabulous, darling!", "Jazz hands! You did it!", "Leg warmers: earned!", "Buns of titanium!",
         "Steel abs unlocked!", "Ab-solutely fabulous!",
@@ -432,7 +435,7 @@
     // Load the machine list from the server (one shared list)
     getJson("/api/machines").then((m) => {
       MACHINES = m;
-      for (const name of Object.keys(m)) $("machine").add(new Option(name, name));
+      renderPicker();
     });
     loadToday();
     loadProgress();
@@ -486,6 +489,24 @@
 
     $("fix").addEventListener("click", () => { $("picker").hidden = !$("picker").hidden; });
     $("machine").addEventListener("change", () => selectMachine($("machine").value));
+
+    // The "Fix it" list: your 5 most recent machines on top, then every machine A to Z.
+    // Rebuilt when the machine list or your log changes; keeps whatever is selected.
+    function renderPicker() {
+      const picker = $("machine"), current = picker.value;
+      const group = (label, names) => {
+        const g = document.createElement("optgroup");
+        g.label = label;
+        for (const name of names) g.append(new Option(name, name));
+        return g;
+      };
+      const recent = loggedMachines.filter((m) => MACHINES[m]).slice(0, 5);
+      const all = Object.keys(MACHINES).sort((a, b) => a.localeCompare(b));
+      picker.replaceChildren(new Option("-- choose --", ""));
+      if (recent.length) picker.append(group("Recent", recent));
+      if (all.length) picker.append(group("All machines (A to Z)", all));
+      picker.value = current;
+    }
 
     // ---- 2. Machine: last session, today's sets, log ----
 
@@ -806,6 +827,7 @@
     async function loadProgress() {
       const p = await getJson("/api/progress");
       loggedMachines = p.machines;
+      renderPicker();
       $("rewindEmpty").hidden = loggedMachines.length > 0;
       $("rewind").hidden = !loggedMachines.length;
       if (!loggedMachines.length) return;
