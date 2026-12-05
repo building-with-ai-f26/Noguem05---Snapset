@@ -392,7 +392,10 @@
             <ul>
               <li><strong>No exposed keys:</strong> checked the browser code, the live site and the full Git history. No API keys anywhere; the only key on the page is PostHog's public project token, which is meant to be public. The AI and database keys live only on the server (in <code>.env</code> locally and in Render's settings).</li>
               <li><strong>Spending cap:</strong> [SPENDING CAP SCREENSHOT: coming soon]</li>
-              <li><strong>Rollback test:</strong> [ROLLBACK TEST RESULT: coming soon]</li>
+              <li><strong>Rollback test:</strong> Rolled back the live app from the 90s redesign to the previous version (commit 55b9393) in Render in 1 minute 5 seconds; the deploy itself took 11.8 seconds. Then redeployed the latest version.
+                <img src="images/build5-rollback-render.png" alt="Render Deploys page for noguem05-snapset: Deploy succeeded, Live, duration 11.8s, deployed Dec 5, 2026 at 3:09:59 PM EST, trigger 'Rolled back by you via Dashboard', source commit 55b9393" style="display:block; width:100%; height:auto; margin-top:8px; border:1px solid var(--border); border-radius:8px;" />
+                <img src="images/build5-rollback-old-app.png" alt="The live app at noguem05-snapset.onrender.com after the rollback, showing the old orange look: a 'Snap the machine' button, Machine, Today's workout with 'Nothing logged yet today.', a Finish workout button, and History buttons for Leg Press, Leg Extension and Seated Leg Curl" style="display:block; width:100%; height:auto; margin-top:8px; border:1px solid var(--border); border-radius:8px;" />
+              </li>
             </ul>
           </li>
           <li><strong>Outside tester (PostHog):</strong> [OUTSIDE TESTER POSTHOG SCREENSHOT: coming soon]</li>
