@@ -15,104 +15,171 @@
     })
   </script>
   <style>
-    /* Colors in one place. Dark mode follows your phone's setting. */
+    /* "Max Volume": a 90s home-workout tape cover. Colors in one place; dark mode follows your phone.
+       Numbers and text sit on plain cards so they stay easy to read at the gym. */
     :root {
-      --bg: #f4f2ef; --card: #ffffff; --ink: #1d1b19; --muted: #6b6560; --line: #e4e0db;
-      --accent: #e8590c; --accent-ink: #ffffff; --accent-soft: #fde8dc; --good: #2b8a3e;
+      --pink: #ff2d95; --teal: #00d1c1; --purple: #7b2ff7; --yellow: #ffe14d;
+      --bg: #ff2d95; --bg2: #7b2ff7; --card: #ffffff; --ink: #14121a; --muted: #554e62; --line: #14121a;
+      --soft: #f3effa; --heading: #7b2ff7; --edge: #14121a; --good: #007a52;
+      --chunky: "Futura", "Avenir Next Condensed", "Arial Black", Impact, "Helvetica Neue", sans-serif;
+      --stripe: repeating-linear-gradient(90deg, var(--pink) 0 25%, var(--yellow) 25% 50%, var(--teal) 50% 75%, var(--purple) 75% 100%);
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #121110; --card: #1a1a19; --ink: #f1eeea; --muted: #a39d96; --line: #302d2a;
-        --accent: #e8590c; --accent-ink: #ffffff; --accent-soft: #3a2316; --good: #51cf66;
+        --bg: #a3106a; --bg2: #3d1678; --card: #1a1024; --ink: #fbf7ff; --muted: #c4b8d6; --line: #4a3d5e;
+        --soft: #2a2039; --heading: #ffe14d; --edge: #00d1c1; --good: #5cf2b0;
       }
     }
     * { box-sizing: border-box; }
-    body { font-family: system-ui, sans-serif; margin: 0; background: var(--bg); color: var(--ink); }
-    header {
-      position: sticky; top: 0; z-index: 2; padding: 12px 16px;
-      background: linear-gradient(90deg, #e8590c, #f08c00); color: #fff;
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; color: var(--ink);
+      /* Memphis confetti: triangles, squiggles and dots, drawn in the page (no image files) */
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cpath d='M20 40 L44 12 L52 48 Z' fill='%23ffe14d'/%3E%3Cpath d='M120 30 q12 -18 24 0 t24 0 t24 0' stroke='%2300d1c1' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='170' cy='120' r='9' fill='%23ffffff' opacity='.85'/%3E%3Ccircle cx='60' cy='150' r='6' fill='%2300d1c1'/%3E%3Cpath d='M150 180 L178 172 L168 200 Z' fill='none' stroke='%23ffe14d' stroke-width='5' stroke-linejoin='round'/%3E%3Cpath d='M20 200 q10 -14 20 0 t20 0' stroke='%23ffffff' stroke-width='5' fill='none' stroke-linecap='round' opacity='.8'/%3E%3Crect x='95' y='95' width='14' height='14' fill='%23ffe14d' transform='rotate(20 102 102)'/%3E%3C/svg%3E"),
+        linear-gradient(160deg, var(--bg), var(--bg2));
+      min-height: 100vh;
     }
-    header h1 { margin: 0; font-size: 22px; letter-spacing: 0.5px; }
-    header p { margin: 2px 0 0; font-size: 13px; opacity: 0.9; }
-    main { max-width: 480px; margin: 0 auto; padding: 16px; }
-    section { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    h2 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
-    label { display: block; margin: 0 0 4px; font-weight: 600; font-size: 14px; }
+
+    /* Header: the tape cover */
+    header {
+      position: sticky; top: 0; z-index: 2; padding: 16px 16px 16px; overflow: hidden;
+      background: #14121a; color: #fff;
+    }
+    header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--stripe); }
+    header .inner { max-width: 480px; margin: 0 auto; position: relative; }
+    header h1 {
+      margin: 0; font: italic 900 34px/1 var(--chunky); letter-spacing: 1px; text-transform: uppercase;
+      color: var(--yellow); transform: skew(-8deg) rotate(-2deg); transform-origin: left;
+      text-shadow: 3px 3px 0 var(--pink), 6px 6px 0 var(--teal);
+    }
+    header p { margin: 8px 0 0; font-size: 13px; font-weight: 600; letter-spacing: 0.5px; color: #fff; }
+    header svg { position: absolute; right: 0; top: 0; height: 56px; width: auto; }
+
+    main { max-width: 480px; margin: 0 auto; padding: 18px 16px 24px; }
+    section {
+      background: var(--card); border: 3px solid #14121a; border-radius: 14px; padding: 16px;
+      margin-bottom: 20px; box-shadow: 7px 7px 0 var(--teal);
+    }
+    section:nth-of-type(3n+2) { box-shadow: 7px 7px 0 var(--yellow); }
+    section:nth-of-type(3n) { box-shadow: 7px 7px 0 var(--pink); }
+    h2 {
+      display: inline-block; margin: 0 0 10px; font: italic 900 22px/1.1 var(--chunky); text-transform: uppercase;
+      letter-spacing: 0.5px; color: var(--heading); transform: skew(-8deg);
+      text-shadow: 2px 2px 0 var(--pink);
+    }
+    h3 { margin: 16px 0 6px; font: italic 900 17px/1.1 var(--chunky); text-transform: uppercase; color: var(--ink); transform: skew(-8deg); }
+    label { display: block; margin: 0 0 4px; font-weight: 700; font-size: 14px; }
     input, select, button { width: 100%; font-size: 16px; padding: 12px; border-radius: 10px; font-family: inherit; }
-    input, select { border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+    input, select { border: 3px solid var(--line); background: var(--card); color: var(--ink); }
+    input[type="number"] { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; padding: 8px 12px; }
+    input:focus, select:focus, button:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
     button { border: 0; cursor: pointer; }
-    .primary { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
-    .secondary { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
-    .big { font-size: 20px; padding: 18px; margin-top: 12px; }
-    .big:disabled { opacity: 0.45; cursor: default; }
-    .link { background: none; color: var(--accent); padding: 4px 0; width: auto; text-decoration: underline; font-size: 14px; }
+    .primary, .secondary {
+      border: 3px solid #14121a; color: #14121a; box-shadow: 4px 4px 0 #14121a;
+      font: italic 900 17px/1.2 var(--chunky); text-transform: uppercase; letter-spacing: 0.5px;
+      transition: transform 0.08s, box-shadow 0.08s;
+    }
+    .primary { background: var(--pink); }
+    .secondary { background: var(--teal); }
+    .primary:active, .secondary:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #14121a; }
+    .big { font-size: 21px; padding: 16px 8px; margin-top: 14px; text-transform: none; letter-spacing: 0; }
+    .big:disabled { background: var(--soft); color: var(--muted); border-color: var(--muted); box-shadow: none; cursor: default; }
+    .link { background: none; color: var(--heading); padding: 4px 0; width: auto; text-decoration: underline; font-size: 14px; font-weight: 700; }
+    @media (prefers-color-scheme: light) { .link { color: var(--purple); } }
     .muted { color: var(--muted); }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .row3 button { font-size: 15px; padding: 10px 4px; }
 
     /* Snap */
     #photo { display: none; }
-    .camera { display: block; text-align: center; padding: 18px; font-size: 18px; margin: 0; }
-    #preview { width: 100%; margin-top: 10px; border-radius: 12px; }
+    .camera { display: block; text-align: center; padding: 18px; font-size: 21px; margin: 0; }
+    #preview { width: 100%; margin-top: 12px; border-radius: 10px; border: 3px solid var(--edge); }
 
     /* Machine */
-    #result { font-size: 22px; font-weight: 700; margin: 0; }
+    #result { font-size: 24px; font-weight: 800; margin: 0; }
     #muscles { margin: 2px 0 0; }
-    #lastSession { font-size: 14px; margin: 8px 0 0; }
+    #lastSession { font-size: 15px; margin: 10px 0 0; padding: 8px 10px; background: var(--soft); border-radius: 8px; }
+    #lastSession:empty { display: none; }
 
-    /* Today's sets on this machine */
-    .sets { list-style: none; padding: 0; margin: 6px 0 14px; }
-    .sets button {
-      text-align: left; background: var(--bg); color: var(--ink); padding: 10px 12px; margin-bottom: 6px;
-      display: flex; justify-content: space-between; font-size: 16px;
+    /* Today's sets on this machine: a compact table, tap a row to edit */
+    .hint { margin: 0 0 4px; font-size: 13px; }
+    table.sets { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-variant-numeric: tabular-nums; }
+    .sets th {
+      text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted);
+      padding: 4px 8px; border-bottom: 3px solid var(--edge);
     }
-    .sets button span { color: var(--muted); font-size: 13px; }
-    .sets .new { animation: pop 0.5s ease-out; }
-    @keyframes pop { from { background: var(--accent-soft); transform: scale(1.03); } }
-    #editor { border: 2px solid var(--accent); border-radius: 12px; padding: 12px; margin-bottom: 14px; }
-    #appError { background: var(--accent-soft); border-radius: 12px; padding: 12px; margin: 0 0 14px; }
-    #status { min-height: 1.2em; margin: 8px 0 0; text-align: center; }
+    .sets td { padding: 8px; font-size: 22px; font-weight: 800; border-bottom: 2px dashed var(--line); }
+    .sets td small { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .sets tbody tr { cursor: pointer; }
+    .sets tbody tr:hover, .sets tbody tr:focus { background: var(--soft); outline: none; }
+    .sets td.empty { font-size: 15px; font-weight: 400; color: var(--muted); cursor: default; }
+    .sets .new { animation: pop 0.6s ease-out; }
+    @keyframes pop { from { background: var(--yellow); color: #14121a; } }
+    #editor { border: 3px dashed var(--pink); border-radius: 12px; padding: 12px; margin-bottom: 14px; }
+    #appError { background: var(--yellow); color: #14121a; border: 3px solid #14121a; border-radius: 12px; padding: 12px; margin: 0 0 14px; font-weight: 700; }
+    #status { min-height: 1.2em; margin: 10px 0 0; text-align: center; font-size: 16px; }
+    .cheer { font: italic 900 18px var(--chunky); text-transform: uppercase; color: var(--pink); }
 
-    /* Dashboard */
-    .machine-today { padding: 8px 0; border-bottom: 1px solid var(--line); }
+    /* Cool down */
+    .machine-today { padding: 8px 0; border-bottom: 2px dashed var(--line); }
     .machine-today:last-of-type { border-bottom: 0; }
-    #summary { background: var(--accent-soft); border-radius: 12px; padding: 12px; margin-top: 12px; }
+    #summary {
+      background: var(--yellow); color: #14121a; border: 3px solid #14121a; border-radius: 12px;
+      padding: 14px; margin-top: 14px; position: relative; overflow: hidden;
+    }
+    #summary::before { content: ""; display: block; height: 6px; margin: -14px -14px 12px; background: var(--stripe); }
     #summary p { margin: 4px 0; }
-    .up { color: var(--good); font-weight: 700; }
+    #summary .cheer { color: #14121a; font-size: 24px; transform: skew(-8deg); display: inline-block; text-shadow: 2px 2px 0 var(--pink); }
+    .up { font-weight: 800; }
+    .up::first-letter { color: #c2006a; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .chips button { width: auto; padding: 8px 14px; border-radius: 999px; background: var(--bg); color: var(--ink); font-size: 14px; }
-    .chips button.on { background: var(--accent); color: var(--accent-ink); }
-    .session { padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .chips button {
+      width: auto; padding: 8px 14px; border-radius: 999px; background: var(--card); color: var(--ink);
+      border: 2px solid var(--line); font-size: 14px; font-weight: 600;
+    }
+    .chips button.on { background: var(--yellow); color: #14121a; border-color: #14121a; font-weight: 800; }
+    .session { padding: 8px 0; border-bottom: 2px dashed var(--line); }
     .session:last-child { border-bottom: 0; }
     #myCode { font: 700 18px ui-monospace, monospace; text-align: center; margin: 12px 0 4px; user-select: all; }
     #codeArea { margin-top: 12px; }
-    #codeArea input { margin-bottom: 8px; text-transform: uppercase; }
+    #codeArea input { margin-bottom: 8px; text-transform: uppercase; font-size: 16px; font-weight: 600; }
+    .footnote { text-align: center; font-size: 13px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
 
     /* Chart */
     .chart { position: relative; margin: 12px 0 4px; }
     .chart svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
-    .chart .grid { stroke: var(--line); stroke-width: 1; }
+    .chart .grid { stroke: var(--soft); stroke-width: 1.5; }
     .chart text { fill: var(--muted); font-size: 10px; }
-    .chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
-    .chart .dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+    .chart .line { fill: none; stroke: var(--pink); stroke-width: 3; stroke-linejoin: round; }
+    .chart .dot { fill: var(--yellow); stroke: var(--edge); stroke-width: 2; }
     .chart .cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
     .tip {
-      position: absolute; top: 0; pointer-events: none; background: var(--ink); color: var(--bg);
+      position: absolute; top: 0; pointer-events: none; background: var(--ink); color: var(--card);
       font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; transform: translateX(-50%);
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>SnapSet</h1>
-    <p>Snap the machine. Log the set. Beat last time.</p>
+    <div class="inner">
+      <!-- Decoration only: a triangle, a squiggle and dots -->
+      <svg viewBox="0 0 120 56" aria-hidden="true">
+        <path d="M70 44 L88 10 L102 40 Z" fill="none" stroke="#00d1c1" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M4 30 q8 -12 16 0 t16 0 t16 0" stroke="#ff2d95" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <circle cx="110" cy="14" r="5" fill="#ffe14d"/><circle cx="58" cy="48" r="4" fill="#7b2ff7"/>
+      </svg>
+      <h1>SnapSet</h1>
+      <p>Snap it. Log it. Beat last time!</p>
+    </div>
   </header>
 
   <main>
     <p id="appError" role="alert" hidden></p>
     <section>
+      <h2>Warm-up</h2>
       <!-- capture="environment" opens the back camera on phones -->
-      <label for="photo" class="camera primary">📷 Snap the machine</label>
+      <label for="photo" class="camera primary">📷 Snap that machine!</label>
       <input id="photo" type="file" accept="image/*" capture="environment">
       <img id="preview" hidden alt="Machine photo">
     </section>
@@ -133,8 +200,12 @@
       <p id="lastSession" class="muted"></p>
 
       <div id="logArea" hidden>
-        <h2 style="margin-top:16px">Today:</h2>
-        <ol id="todaySets" class="sets"></ol>
+        <h3>Today's routine</h3>
+        <p id="setsHint" class="hint muted" hidden>✏️ Tap a set to edit</p>
+        <table class="sets">
+          <thead><tr><th scope="col">Set</th><th scope="col">Reps</th><th scope="col">Weight</th></tr></thead>
+          <tbody id="todaySets"></tbody>
+        </table>
 
         <!-- Opens when you tap a set in the list -->
         <div id="editor" hidden>
@@ -161,9 +232,9 @@
     </section>
 
     <section>
-      <h2>Today's workout</h2>
+      <h2>Cool down</h2>
       <div id="workout"><p class="muted">Nothing logged yet today.</p></div>
-      <button id="finish" class="secondary" type="button" style="margin-top:12px">🏁 Finish workout</button>
+      <button id="finish" class="secondary" type="button" style="margin-top:12px">🏁 Finish workout!</button>
       <div id="summary" hidden></div>
     </section>
 
@@ -190,7 +261,7 @@
       </div>
     </section>
 
-    <p class="muted" style="text-align:center; font-size:13px">This site uses PostHog analytics and session recording.</p>
+    <p class="footnote">This site uses PostHog analytics and session recording.</p>
   </main>
 
   <script>
@@ -199,9 +270,32 @@
     const fmt = (s) => `${s.reps} × ${s.weight} lb`;
     const prettyDate = (d) => new Date(d + "T12:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 
+    // 90s flavor around the plain numbers. pick() never repeats the line it showed last time.
+    const SAY = {
+      set: ["Feel the burn!", "Pump it up!", "Work it!", "You go, girl!", "Keep it movin'!", "Squeeze it!", "Bring it!"],
+      up: ["Way to go!", "Booyah!", "Stronger than yesterday!"],
+      pb: ["Totally radical!", "Tubular!", "All that and a bag of chips!", "Da bomb!", "Off the hook!"],
+      done: ["That's a wrap!", "You rocked it!", "Hasta la vista, sweat!", "Hit the showers!"],
+      unsure: ["As if! Help me out here.", "Whatever! Pick one below.", "My bad! Which machine is it?"],
+      notMachine: ["Um, hello? That's not a machine!", "Not even!", "Talk to the hand! Snap a machine."],
+      loading: ["Rewinding the tape…", "Hold on, I'm stretching…", "Warming up the VCR…"],
+    };
+    const lastSaid = {};
+    function pick(kind) {
+      const options = SAY[kind].filter((line) => line !== lastSaid[kind]);
+      return (lastSaid[kind] = options[Math.floor(Math.random() * options.length)]);
+    }
+    // A cheer line followed by plain text. The cheer is a separate element so the facts stay plain.
+    function cheer(el, kind, text) {
+      el.innerHTML = '<span class="cheer"></span> <span></span>';
+      el.firstChild.textContent = pick(kind);
+      el.lastChild.textContent = text;
+    }
+
     let MACHINES = {};
     let todayLogs = [];     // every set logged today (all machines)
     let lastSession = null; // your previous session on the selected machine (not today)
+    let bestBefore = null;  // your heaviest weight on it before today: beat it for a new personal best
     let reference = null;   // the set the boxes were prefilled from: "Same again" repeats it
     let editingId = null;   // the set open in the editor
 
@@ -267,7 +361,7 @@
       if (!file) return;
       $("preview").src = URL.createObjectURL(file);
       $("preview").hidden = false;
-      $("result").textContent = "Identifying…";
+      $("result").textContent = pick("loading");
       $("muscles").textContent = "";
       $("picker").hidden = true;
       $("suggestions").hidden = true;
@@ -277,9 +371,9 @@
         selectMachine(data.machine);
         if (data.machine) return;
         if (data.notMachine) {
-          $("result").textContent = "That doesn't look like a gym machine. Try another photo, or choose below.";
+          $("result").textContent = pick("notMachine") + " Try another photo, or choose below.";
         } else if (data.suggestions?.length) {
-          $("result").textContent = "Not sure. Is it one of these?";
+          $("result").textContent = pick("unsure") + " Is it one of these?";
           showSuggestions(data.suggestions);
         }
         $("picker").hidden = false; // AI wasn't sure: open the picker too
@@ -316,11 +410,14 @@
       $("status").textContent = "";
       closeEditor();
       lastSession = null;
+      bestBefore = null;
       $("lastSession").textContent = "";
       if (!machine) return;
 
       const history = await getJson("/api/history?machine=" + encodeURIComponent(machine));
       lastSession = history.find((s) => s.date !== todayStr()) || null;
+      const before = history.filter((s) => s.date !== todayStr());
+      bestBefore = before.length ? Math.max(...before.map((s) => s.topWeight)) : null;
       $("lastSession").textContent = lastSession
         ? `Last time (${prettyDate(lastSession.date)}): ${lastSession.sets.map(fmt).join(" · ")}`
         : "First time on this machine.";
@@ -353,22 +450,26 @@
         return;
       }
       btn.disabled = false;
-      const same = reference && Number(reps) === reference.reps && Number(weight) === reference.weight;
-      btn.textContent = `${same ? "Same again" : "Log"}: ${reps} × ${weight} lb`;
+      sameAgain = Boolean(reference && Number(reps) === reference.reps && Number(weight) === reference.weight);
+      btn.textContent = `${sameAgain ? "Same again!" : "Log it!"} ${reps} × ${weight} lb`;
     }
+    let sameAgain = false; // what the Log button currently says
     $("reps").addEventListener("input", updateLogButton);
     $("weight").addEventListener("input", updateLogButton);
 
     $("log").addEventListener("click", async () => {
       const machine = $("machine").value;
       if (!machine) return;
-      const sameAgain = $("log").textContent.startsWith("Same again");
       $("log").disabled = true;
       try {
         const saved = await sendJson("/api/log", "POST", { machine, reps: Number($("reps").value), weight: Number($("weight").value) });
         await loadToday({ highlightLast: true });
         track("set_logged", { machine, reps: saved.reps, weight: saved.weight, set_number: setsOnMachine().length, same_again: sameAgain });
-        $("status").textContent = `✓ Set ${setsOnMachine().length} saved`;
+        // Heavier than ever before: personal best. Heavier than last time: weight went up.
+        const earlierToday = setsOnMachine().filter((s) => s.id !== saved.id).map((s) => s.weight);
+        const kind = bestBefore !== null && saved.weight > Math.max(bestBefore, ...earlierToday) ? "pb"
+          : lastSession && saved.weight > lastSession.topWeight ? "up" : "set";
+        cheer($("status"), kind, `Set ${setsOnMachine().length} saved: ${fmt(saved)}` + (kind === "pb" ? " · New personal best!" : ""));
         prefill();
         refreshHistoryIfShowing(machine);
       } catch (err) {
@@ -387,20 +488,29 @@
       const list = $("todaySets");
       list.innerHTML = "";
       const mine = setsOnMachine();
+      $("setsHint").hidden = !mine.length;
       if (!mine.length) {
-        list.innerHTML = '<li class="muted">No sets yet. Your first one goes here.</li>';
+        list.innerHTML = '<tr><td colspan="3" class="empty">No sets yet. Your first one goes here.</td></tr>';
         return;
       }
       mine.forEach((s, i) => {
-        const li = document.createElement("li");
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.innerHTML = `<b></b><span>tap to edit</span>`;
-        btn.firstChild.textContent = `Set ${i + 1} · ${fmt(s)}` + (s.sets > 1 ? ` (${s.sets} sets)` : "");
-        btn.addEventListener("click", () => openEditor(s, i + 1));
-        if (highlightLast && i === mine.length - 1) btn.classList.add("new");
-        li.append(btn);
-        list.append(li);
+        // One row per set. The row works like a button: tap, or Enter/Space from the keyboard.
+        const tr = document.createElement("tr");
+        tr.tabIndex = 0;
+        tr.setAttribute("role", "button");
+        tr.setAttribute("aria-label", `Edit set ${i + 1}: ${fmt(s)}`);
+        tr.innerHTML = "<td></td><td></td><td></td>";
+        tr.children[0].textContent = i + 1;
+        if (s.sets > 1) tr.children[0].insertAdjacentHTML("beforeend", ` <small>(${Number(s.sets)} sets)</small>`);
+        tr.children[1].textContent = s.reps;
+        tr.children[2].innerHTML = "<span></span> <small>lb</small>";
+        tr.children[2].firstChild.textContent = s.weight;
+        tr.addEventListener("click", () => openEditor(s, i + 1));
+        tr.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openEditor(s, i + 1); }
+        });
+        if (highlightLast && i === mine.length - 1) tr.classList.add("new");
+        list.append(tr);
       });
     }
 
@@ -471,9 +581,10 @@
         ? s.increases.map((i) => `<p class="up">▲ ${i.machine}: ${i.from} → ${i.to} lb</p>`).join("")
         : '<p class="muted">No weight increases vs last time. Consistency counts too.</p>';
       box.innerHTML =
-        `<p><strong>🎉 Workout done!</strong></p>` +
+        `<p><span class="cheer"></span></p>` +
         `<p>${s.machines.length} machine${s.machines.length === 1 ? "" : "s"}: ${s.machines.join(", ")}</p>` +
         `<p>${s.totalSets} total sets</p>` + ups;
+      box.querySelector(".cheer").textContent = pick("done");
     });
 
     // ---- Your log code (never sent to PostHog) ----
@@ -507,7 +618,7 @@
       const sessions = await getJson("/api/history?machine=" + encodeURIComponent(machine));
       const view = $("historyView");
       view.innerHTML = "";
-      if (!sessions.length) { view.innerHTML = '<p class="muted">No sessions on this machine yet.</p>'; return; }
+      if (!sessions.length) { view.innerHTML = '<p class="muted">Press play on your first workout!</p>'; return; }
 
       const title = document.createElement("p");
       title.innerHTML = "<strong>Top weight per session (lb)</strong>";
