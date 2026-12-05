@@ -131,7 +131,7 @@
     }
     #summary::before { content: ""; display: block; height: 6px; margin: -14px -14px 12px; background: var(--stripe); }
     #summary p { margin: 4px 0; }
-    #summary .cheer { color: #14121a; font-size: 24px; transform: skew(-8deg); display: inline-block; text-shadow: 2px 2px 0 var(--pink); }
+    #summary .cheer { color: #c2006a; font-size: 19px; transform: skew(-8deg); display: inline-block; }
     .up { font-weight: 800; }
     .up::first-letter { color: #c2006a; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -167,6 +167,79 @@
     .tip {
       position: absolute; top: 0; pointer-events: none; background: var(--ink); color: var(--card);
       font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; transform: translateX(-50%);
+    }
+
+    /* ---- 90s fun. Every animation ends within 3 seconds, a tap skips it,
+       and none of it runs when the phone is set to reduce motion. ---- */
+
+    /* Log a set: a quick bounce */
+    .bounce { animation: bounce 0.45s ease-out; }
+    @keyframes bounce { 30% { transform: scale(1.06) rotate(-1deg); } 60% { transform: scale(0.97); } }
+
+    /* Finish workout, part 1: a VHS tape starts playing (0 to 0.95 s) */
+    .vhs {
+      position: fixed; inset: 0; z-index: 20; background: #0b0a10; overflow: hidden; cursor: pointer;
+      animation: vhs-out 0.2s ease-in 0.75s forwards;
+    }
+    .vhs::before { /* scan lines that flicker */
+      content: ""; position: absolute; inset: 0;
+      background: repeating-linear-gradient(0deg, rgba(255,255,255,0.07) 0 1px, transparent 1px 3px);
+      animation: flicker 0.1s steps(2) infinite;
+    }
+    .vhs .track { /* the tracking band rolling down the screen */
+      position: absolute; left: 0; right: 0; height: 16%;
+      background: linear-gradient(transparent, rgba(255,255,255,0.28) 40%, rgba(0,209,193,0.25) 60%, transparent);
+      animation: track 0.75s linear forwards;
+    }
+    .vhs .osd {
+      position: absolute; top: 28px; font: 700 26px ui-monospace, "Courier New", monospace; color: #fff;
+      text-shadow: 2px 0 var(--pink), -2px 0 var(--teal);
+    }
+    .vhs .play { left: 22px; }
+    .vhs .sp { right: 22px; }
+    .vhs .skip { position: absolute; bottom: 28px; width: 100%; text-align: center; font: 14px ui-monospace, monospace; color: rgba(255,255,255,0.7); }
+    @keyframes vhs-out { to { opacity: 0; visibility: hidden; } }
+    @keyframes track { from { top: -20%; } to { top: 105%; } }
+    @keyframes flicker { 50% { opacity: 0.4; } }
+
+    /* Part 2: WORKOUT COMPLETE!, a confetti burst and a boombox, over the summary (0.8 to 2.9 s) */
+    .wrap-head { display: flex; align-items: center; gap: 10px; }
+    .boombox { width: 64px; flex: none; }
+    .boombox .eq { transform-box: fill-box; transform-origin: bottom; transform: scaleY(var(--h)); }
+    .complete {
+      margin: 0; font: italic 900 27px/1 var(--chunky); text-transform: uppercase; color: #14121a;
+      transform: skew(-8deg) rotate(-2deg); text-shadow: 2px 2px 0 var(--pink), 4px 4px 0 var(--teal);
+    }
+    #summary .muted { color: #4a4257; } /* stays readable on yellow in dark mode too */
+    .starburst { position: relative; width: 150px; height: 150px; margin: 10px auto 0; display: grid; place-items: center; transform: rotate(-8deg); }
+    .starburst svg { position: absolute; inset: 0; }
+    .starburst p { position: relative; margin: 0; text-align: center; font: italic 900 13px/1.15 var(--chunky); text-transform: uppercase; color: #14121a; max-width: 92px; }
+    .starburst b { display: block; font-size: 22px; }
+
+    .anim .complete { animation: slam 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) 0.8s both; }
+    .anim .eq { animation: eq 0.3s ease-in-out 0.8s 6 alternate both; }
+    .anim .eq:nth-child(2n) { animation-delay: 0.9s; }
+    .anim .eq:nth-child(3n) { animation-delay: 0.95s; }
+    .anim .starburst { animation: burst-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 1.3s both; }
+    @keyframes slam { from { transform: scale(2.4) rotate(-8deg); opacity: 0; } }
+    /* An even number of alternating runs ends back on "from": each bar's resting height */
+    @keyframes eq { from { transform: scaleY(var(--h)); } 50% { transform: scaleY(0.15); } to { transform: scaleY(1); } }
+    @keyframes burst-in { from { transform: scale(0) rotate(-200deg); } }
+
+    .confetti { position: fixed; inset: 0; z-index: 15; pointer-events: none; overflow: hidden; }
+    .confetti > * {
+      position: absolute; width: 16px; height: 16px;
+      animation: fly 1.4s cubic-bezier(0.1, 0.8, 0.3, 1) 0.8s both;
+    }
+    @keyframes fly {
+      from { transform: translate(0, 0) rotate(0); opacity: 1; }
+      80% { opacity: 1; }
+      to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .vhs, .confetti { display: none; }
     }
   </style>
 </head>
@@ -500,6 +573,9 @@
         const kind = bestBefore !== null && saved.weight > Math.max(bestBefore, ...earlierToday) ? "pb"
           : lastSession && saved.weight > lastSession.topWeight ? "up" : "set";
         cheer($("status"), kind, `Set ${setsOnMachine().length} saved: ${fmt(saved)}` + (kind === "pb" ? " · New personal best!" : ""));
+        $("log").classList.remove("bounce");
+        void $("log").offsetWidth; // restart the bounce if it's still running
+        $("log").classList.add("bounce");
         prefill();
         loadProgress();
       } catch (err) {
@@ -617,11 +693,85 @@
           : `<p class="up">▲ ${i.machine}: ${i.from} → ${i.to} lb</p>`).join("")
         : '<p class="muted">No weight increases vs last time. Consistency counts too.</p>';
       box.innerHTML =
+        `<div class="wrap-head">${BOOMBOX}<p class="complete">Workout complete!</p></div>` +
         `<p><span class="cheer"></span></p>` +
         `<p>${s.machines.length} machine${s.machines.length === 1 ? "" : "s"}: ${s.machines.join(", ")}</p>` +
-        `<p>${s.totalSets} total sets</p>` + ups;
+        `<p>${s.totalSets} total sets</p>` + ups +
+        (s.personalBests.length ? `<div class="starburst">${starburst()}<p><b>New PB!</b><span></span></p></div>` : "");
       box.querySelector(".cheer").textContent = pick("done");
+      if (s.personalBests.length) box.querySelector(".starburst span").textContent = pick("pb");
+      celebrate(box);
     });
+
+    // ---- The "WORKOUT COMPLETE!" show ----
+
+    // A boombox with 5 equalizer bars (drawn here, no image files). --h is each bar's resting height.
+    const BOOMBOX = `<svg class="boombox" viewBox="0 0 96 64" aria-hidden="true">
+      <path d="M28 15 V6 H68 V15" fill="none" stroke="#14121a" stroke-width="4"/>
+      <rect x="3" y="15" width="90" height="46" rx="8" fill="#ff2d95" stroke="#14121a" stroke-width="4"/>
+      <circle cx="21" cy="38" r="12" fill="#00d1c1" stroke="#14121a" stroke-width="3"/><circle cx="21" cy="38" r="4" fill="#14121a"/>
+      <circle cx="75" cy="38" r="12" fill="#00d1c1" stroke="#14121a" stroke-width="3"/><circle cx="75" cy="38" r="4" fill="#14121a"/>
+      <rect x="36" y="23" width="24" height="31" rx="3" fill="#14121a"/>
+      ${[0.6, 0.9, 0.45, 1, 0.7].map((h, i) => `<rect class="eq" x="${38.5 + i * 4}" y="26" width="3" height="25" fill="#ffe14d" style="--h:${h}"/>`).join("")}
+    </svg>`;
+
+    // A 16-point starburst behind the NEW PB! badge
+    function starburst() {
+      const points = Array.from({ length: 32 }, (_, i) => {
+        const r = i % 2 ? 56 : 74, a = (Math.PI * i) / 16;
+        return `${(75 + r * Math.cos(a)).toFixed(1)},${(75 + r * Math.sin(a)).toFixed(1)}`;
+      }).join(" ");
+      return `<svg viewBox="0 0 150 150" aria-hidden="true"><polygon points="${points}" fill="#ff2d95" stroke="#14121a" stroke-width="4" stroke-linejoin="round"/></svg>`;
+    }
+
+    // Confetti pieces: triangles, squiggles and dots in the four neon colors
+    const COLORS = ["#ff2d95", "#00d1c1", "#7b2ff7", "#ffe14d"];
+    const SHAPES = [
+      (c) => `<svg viewBox="0 0 16 16"><path d="M8 1 L15 15 H1 Z" fill="${c}" stroke="#14121a" stroke-width="1.5"/></svg>`,
+      (c) => `<svg viewBox="0 0 16 16"><path d="M1 8 q3.5 -6 7 0 t7 0" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/></svg>`,
+      (c) => `<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="${c}"/></svg>`,
+    ];
+
+    // Plays the show over the summary. Under 3 seconds; a tap anywhere skips to the end.
+    // With "reduce motion" on, it plays nothing: the summary just appears.
+    function celebrate(box) {
+      box.scrollIntoView({ block: "center" });
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      const vhs = document.createElement("div");
+      vhs.className = "vhs";
+      vhs.setAttribute("aria-hidden", "true");
+      vhs.innerHTML = '<div class="track"></div><div class="osd play">▶ PLAY</div><div class="osd sp">SP</div><div class="skip">tap to skip</div>';
+
+      const confetti = document.createElement("div");
+      confetti.className = "confetti";
+      confetti.setAttribute("aria-hidden", "true");
+      const title = box.querySelector(".complete").getBoundingClientRect();
+      const x = title.left + title.width / 2, y = title.top + title.height / 2;
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement("div");
+        piece.innerHTML = SHAPES[i % 3](COLORS[i % 4]);
+        const angle = (Math.PI * 2 * i) / 36 + Math.random() * 0.3, dist = 110 + Math.random() * 160;
+        piece.style.left = x + "px";
+        piece.style.top = y + "px";
+        piece.style.setProperty("--dx", Math.round(Math.cos(angle) * dist) + "px");
+        piece.style.setProperty("--dy", Math.round(Math.sin(angle) * dist + 80) + "px"); // a little gravity
+        piece.style.setProperty("--rot", Math.round(Math.random() * 720 - 360) + "deg");
+        confetti.append(piece);
+      }
+
+      box.classList.add("anim");
+      document.body.append(confetti, vhs);
+      const end = () => {
+        clearTimeout(timer);
+        document.removeEventListener("pointerdown", end, true);
+        vhs.remove();
+        confetti.remove();
+        box.classList.remove("anim"); // everything jumps to its finished look
+      };
+      const timer = setTimeout(end, 2900);
+      setTimeout(() => document.addEventListener("pointerdown", end, true)); // after this tap, not on it
+    }
 
     $("download").addEventListener("click", () => track("log_downloaded"));
 
