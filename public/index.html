@@ -200,23 +200,54 @@
     .bounce { animation: bounce 0.45s ease-out; }
     @keyframes bounce { 30% { transform: scale(1.06) rotate(-1deg); } 60% { transform: scale(0.97); } }
 
-    /* Finish workout, part 1: full-screen TV static, like changing the channel (0 to 0.6 s),
-       then it snaps off like an old TV: squeezed to a bright line, then gone (0.6 to 0.8 s) */
-    .tv {
-      position: fixed; inset: 0; z-index: 20; background: #9a9a9a; cursor: pointer;
-      animation: tv-off 0.2s ease-in 0.6s forwards;
+    /* ---- Finish workout: an old TV turning off, then a celebration. Done by 2.7 s. ----
+       0-0.5 s     the page squeezes vertically into a line; a dark backdrop fills in behind it
+       0.4-0.75 s  a glowing white line that shrinks into a glowing dot in the center
+       0.75 s      the dot pops: confetti burst, WORKOUT COMPLETE! zooms out from the same spot,
+                   the phrase and the bouncing boombox appear
+       2.1-2.55 s  it settles: the show fades away, then the page fades back in on the summary */
+    body.tv-on::before { content: ""; position: fixed; inset: 0; z-index: 1; background: #07060b; animation: fade-in 0.15s both; }
+    body.tv-on main { position: relative; z-index: 2; }
+    .squeeze { animation: squeeze 0.5s cubic-bezier(0.55, 0, 0.9, 0.45) forwards; }
+    @keyframes squeeze {
+      80% { transform: scaleY(0.02); filter: brightness(1.8); opacity: 1; }
+      to { transform: scaleY(0.003); filter: brightness(3); opacity: 0; }
     }
-    .tv canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+    .tv { position: fixed; inset: 0; z-index: 20; cursor: pointer; }
+    .beam {
+      position: absolute; left: 50%; top: 50%; width: 100vw; height: 4px; border-radius: 4px; background: #fff;
+      transform: translate(-50%, -50%); opacity: 0;
+      box-shadow: 0 0 10px 3px #fff, 0 0 36px 10px rgba(0, 209, 193, 0.75), 0 0 70px 22px rgba(255, 45, 149, 0.45);
+      animation: fade-in-full 0.1s linear 0.4s forwards, to-dot 0.25s cubic-bezier(0.6, 0, 0.4, 1) 0.5s forwards,
+        dot-pop 0.2s ease-out 0.75s forwards;
+    }
+    @keyframes fade-in-full { to { opacity: 1; } }
+    @keyframes to-dot { to { width: 16px; height: 16px; border-radius: 50%; } }
+    @keyframes dot-pop { to { transform: translate(-50%, -50%) scale(5); opacity: 0; } }
+    .stage { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); padding: 0 20px; text-align: center; }
+    .stage .boombox { display: block; width: 96px; margin: 0 auto 16px; animation: rise 0.4s ease-out 0.95s both; }
+    .stage h3 {
+      margin: 0; font: italic 900 44px/0.95 var(--chunky); text-transform: uppercase; color: var(--yellow);
+      text-shadow: 3px 3px 0 var(--pink), 6px 6px 0 var(--teal); transform: skew(-8deg) rotate(-3deg);
+      animation: zoom-out 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) 0.75s both;
+    }
+    .stage p { margin: 18px 0 0; font: italic 900 22px/1.2 var(--chunky); text-transform: uppercase; color: #fff; animation: rise 0.4s ease-out 1.05s both; }
+    .stage .eq { animation: eq 0.25s ease-in-out 1s 6 alternate both; }
+    .stage .eq:nth-child(2n) { animation-delay: 1.08s; }
+    .stage .eq:nth-child(3n) { animation-delay: 1.14s; }
     .tv .skip {
-      position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); padding: 4px 10px; border-radius: 6px;
-      font: 14px ui-monospace, monospace; color: #fff; background: rgba(0, 0, 0, 0.55);
+      position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+      font: 14px ui-monospace, monospace; color: rgba(255, 255, 255, 0.6);
     }
-    @keyframes tv-off {
-      60% { transform: scale(1, 0.006); filter: brightness(3); }
-      to { transform: scale(0, 0.006); filter: brightness(3); opacity: 0; visibility: hidden; }
-    }
+    .tv.settle { animation: fade-out 0.15s ease-in forwards; } /* the show is gone first... */
+    body.tv-on.settle::before { animation: fade-out 0.3s ease-in 0.15s forwards; } /* ...then the page comes back */
+    body.settle main, body.settle header { animation: fade-in 0.3s ease-out 0.15s both; }
+    @keyframes zoom-out { from { transform: scale(0) skew(-8deg) rotate(-3deg); opacity: 0; } }
+    @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
+    @keyframes fade-in { from { opacity: 0; } }
+    @keyframes fade-out { to { opacity: 0; } }
 
-    /* Part 2: WORKOUT COMPLETE!, a confetti burst and a boombox, over the summary (0.8 to 2.9 s) */
+    /* The summary underneath: boombox, WORKOUT COMPLETE! and the NEW PB! starburst */
     .wrap-head { display: flex; align-items: center; gap: 10px; }
     .boombox { width: 64px; flex: none; }
     .boombox .eq { transform-box: fill-box; transform-origin: bottom; transform: scaleY(var(--h)); }
@@ -229,13 +260,7 @@
     .starburst svg { position: absolute; inset: 0; }
     .starburst p { position: relative; margin: 0; text-align: center; font: italic 900 13px/1.15 var(--chunky); text-transform: uppercase; color: #14121a; max-width: 92px; }
     .starburst b { display: block; font-size: 22px; }
-
-    .anim .complete { animation: slam 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) 0.8s both; }
-    .anim .eq { animation: eq 0.3s ease-in-out 0.8s 6 alternate both; }
-    .anim .eq:nth-child(2n) { animation-delay: 0.9s; }
-    .anim .eq:nth-child(3n) { animation-delay: 0.95s; }
-    .anim .starburst { animation: burst-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 1.3s both; }
-    @keyframes slam { from { transform: scale(2.4) rotate(-8deg); opacity: 0; } }
+    .anim .starburst { animation: burst-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) 2.35s both; } /* pops in as the page settles */
     /* An even number of alternating runs ends back on "from": each bar's resting height */
     @keyframes eq { from { transform: scaleY(var(--h)); } 50% { transform: scaleY(0.15); } to { transform: scaleY(1); } }
     @keyframes burst-in { from { transform: scale(0) rotate(-200deg); } }
@@ -243,12 +268,12 @@
     .confetti { position: fixed; inset: 0; z-index: 15; pointer-events: none; overflow: hidden; }
     .confetti > * {
       position: absolute; width: 16px; height: 16px;
-      animation: fly 1.4s cubic-bezier(0.1, 0.8, 0.3, 1) 0.8s both;
+      animation: fly 1.4s cubic-bezier(0.1, 0.8, 0.3, 1) 0.75s both;
     }
     @keyframes fly {
-      from { transform: translate(0, 0) rotate(0); opacity: 1; }
+      from { transform: translate(0, 0) rotate(0) scale(0.4); opacity: 1; }
       80% { opacity: 1; }
-      to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; }
+      to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1); opacity: 0; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -829,61 +854,69 @@
       (c) => `<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="${c}"/></svg>`,
     ];
 
-    // Plays the show over the summary. Under 3 seconds; a tap anywhere skips to the end.
+    // Plays the show, then leaves you on the summary. Under 3 seconds; a tap anywhere skips to the end.
     // With "reduce motion" on, it plays nothing: the summary just appears.
     function celebrate(box) {
       box.scrollIntoView({ block: "center" });
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-      // TV static: a small canvas of random gray-to-white dots, redrawn every frame and stretched
-      // to fill the screen (big chunky "snow"). Stops as soon as the TV snaps off.
+      // 1. The page itself squeezes into a line at the middle of the screen, like an old TV turning off
+      const cy = innerHeight / 2;
+      const screen = [document.querySelector("header"), document.querySelector("main")];
+      for (const el of screen) {
+        const box = el.getBoundingClientRect();
+        // Only what's on screen squeezes: clip off the parts scrolled above and below
+        el.style.clipPath = `inset(${Math.max(0, -box.top)}px 0 ${Math.max(0, box.bottom - innerHeight)}px 0)`;
+        el.style.transformOrigin = `50% ${cy - box.top}px`;
+        el.classList.add("squeeze");
+      }
+      document.body.classList.add("tv-on");
+
+      // 2. The glowing line → dot, then the celebration stage, drawn on top
       const tv = document.createElement("div");
       tv.className = "tv";
       tv.setAttribute("aria-hidden", "true");
-      tv.innerHTML = '<canvas width="90" height="160"></canvas><div class="skip">tap to skip</div>';
-      const ctx = tv.firstChild.getContext("2d");
-      const snow = ctx.createImageData(90, 160);
-      let frame;
-      const drawStatic = () => {
-        for (let i = 0; i < snow.data.length; i += 4) {
-          const v = 70 + Math.floor(Math.random() * 186); // gray to white
-          snow.data[i] = snow.data[i + 1] = snow.data[i + 2] = v;
-          snow.data[i + 3] = 255;
-        }
-        ctx.putImageData(snow, 0, 0);
-        frame = requestAnimationFrame(drawStatic);
-      };
-      drawStatic();
-      const tvOff = () => { cancelAnimationFrame(frame); tv.remove(); };
-      setTimeout(tvOff, 850);
+      tv.innerHTML = `<div class="beam"></div><div class="stage">${BOOMBOX}<h3>Workout complete!</h3><p></p></div>` +
+        '<div class="skip">tap to skip</div>';
+      tv.querySelector(".stage p").textContent = box.querySelector(".cheer").textContent; // same phrase as the summary
 
+      // 3. Confetti bursts out of the dot in the center
       const confetti = document.createElement("div");
       confetti.className = "confetti";
       confetti.setAttribute("aria-hidden", "true");
-      const title = box.querySelector(".complete").getBoundingClientRect();
-      const x = title.left + title.width / 2, y = title.top + title.height / 2;
-      for (let i = 0; i < 36; i++) {
+      for (let i = 0; i < 40; i++) {
         const piece = document.createElement("div");
         piece.innerHTML = SHAPES[i % 3](COLORS[i % 4]);
-        const angle = (Math.PI * 2 * i) / 36 + Math.random() * 0.3, dist = 110 + Math.random() * 160;
-        piece.style.left = x + "px";
-        piece.style.top = y + "px";
+        const angle = (Math.PI * 2 * i) / 40 + Math.random() * 0.3, dist = 140 + Math.random() * 180;
+        piece.style.left = innerWidth / 2 - 8 + "px";
+        piece.style.top = cy - 8 + "px";
         piece.style.setProperty("--dx", Math.round(Math.cos(angle) * dist) + "px");
-        piece.style.setProperty("--dy", Math.round(Math.sin(angle) * dist + 80) + "px"); // a little gravity
+        piece.style.setProperty("--dy", Math.round(Math.sin(angle) * dist + 60) + "px"); // a little gravity
         piece.style.setProperty("--rot", Math.round(Math.random() * 720 - 360) + "deg");
         confetti.append(piece);
       }
 
       box.classList.add("anim");
       document.body.append(confetti, tv);
+
+      // 4. Settle: the page comes back (fading in) on the summary while the dark screen fades away
+      const settle = setTimeout(() => {
+        for (const el of screen) { el.classList.remove("squeeze"); el.style.clipPath = ""; }
+        document.body.classList.add("settle");
+        tv.classList.add("settle");
+      }, 2100);
+
       const end = () => {
+        clearTimeout(settle);
         clearTimeout(timer);
         document.removeEventListener("pointerdown", end, true);
-        tvOff();
+        for (const el of screen) { el.classList.remove("squeeze"); el.style.transformOrigin = el.style.clipPath = ""; }
+        document.body.classList.remove("tv-on", "settle");
+        tv.remove();
         confetti.remove();
         box.classList.remove("anim"); // everything jumps to its finished look
       };
-      const timer = setTimeout(end, 2900);
+      const timer = setTimeout(end, 2800);
       setTimeout(() => document.addEventListener("pointerdown", end, true)); // after this tap, not on it
     }
 
