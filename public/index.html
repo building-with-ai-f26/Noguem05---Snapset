@@ -42,7 +42,7 @@
 
     /* Header: the tape cover */
     header {
-      position: sticky; top: 0; z-index: 2; padding: 16px 16px 16px; overflow: hidden;
+      position: sticky; top: 0; z-index: 10; /* above open dropdowns */ padding: 16px 16px 16px; overflow: hidden;
       background: #14121a; color: #fff;
     }
     header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--stripe); }
@@ -90,7 +90,27 @@
     /* "Not right? Fix it": big enough to read and tap at the gym */
     #fix { font-size: 19px; padding: 10px 0; }
     #picker label { font-size: 18px; }
-    #machine { font-size: 20px; font-weight: 600; padding: 14px 12px; }
+
+    /* Our own dropdown (the phone's built-in list ignores font size). Big, easy-to-tap names. */
+    .dropdown { position: relative; }
+    .dd-button {
+      position: relative; text-align: left; background: var(--card); color: var(--ink); border: 3px solid var(--line);
+      font-size: 20px; font-weight: 600; padding: 14px 44px 14px 14px;
+    }
+    .dd-button::after { content: "▾"; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 22px; }
+    .dd-list {
+      position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 5; max-height: 60vh; overflow-y: auto;
+      background: var(--card); border: 3px solid #14121a; border-radius: 10px; box-shadow: 5px 5px 0 var(--pink);
+    }
+    .dd-list button {
+      display: block; width: 100%; text-align: left; background: none; color: var(--ink); border-radius: 0;
+      font-size: 20px; font-weight: 600; padding: 13px 14px; border-bottom: 1px solid var(--soft);
+    }
+    .dd-list button[aria-selected="true"] { background: var(--yellow); color: #14121a; }
+    .dd-group {
+      position: sticky; top: 0; padding: 8px 14px 6px; font-size: 13px; font-weight: 800; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--muted); background: var(--soft);
+    }
     .muted { color: var(--muted); }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
@@ -180,31 +200,21 @@
     .bounce { animation: bounce 0.45s ease-out; }
     @keyframes bounce { 30% { transform: scale(1.06) rotate(-1deg); } 60% { transform: scale(0.97); } }
 
-    /* Finish workout, part 1: a VHS tape starts playing (0 to 0.95 s) */
-    .vhs {
-      position: fixed; inset: 0; z-index: 20; background: #0b0a10; overflow: hidden; cursor: pointer;
-      animation: vhs-out 0.2s ease-in 0.75s forwards;
+    /* Finish workout, part 1: full-screen TV static, like changing the channel (0 to 0.6 s),
+       then it snaps off like an old TV: squeezed to a bright line, then gone (0.6 to 0.8 s) */
+    .tv {
+      position: fixed; inset: 0; z-index: 20; background: #9a9a9a; cursor: pointer;
+      animation: tv-off 0.2s ease-in 0.6s forwards;
     }
-    .vhs::before { /* scan lines that flicker */
-      content: ""; position: absolute; inset: 0;
-      background: repeating-linear-gradient(0deg, rgba(255,255,255,0.07) 0 1px, transparent 1px 3px);
-      animation: flicker 0.1s steps(2) infinite;
+    .tv canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+    .tv .skip {
+      position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); padding: 4px 10px; border-radius: 6px;
+      font: 14px ui-monospace, monospace; color: #fff; background: rgba(0, 0, 0, 0.55);
     }
-    .vhs .track { /* the tracking band rolling down the screen */
-      position: absolute; left: 0; right: 0; height: 16%;
-      background: linear-gradient(transparent, rgba(255,255,255,0.28) 40%, rgba(0,209,193,0.25) 60%, transparent);
-      animation: track 0.75s linear forwards;
+    @keyframes tv-off {
+      60% { transform: scale(1, 0.006); filter: brightness(3); }
+      to { transform: scale(0, 0.006); filter: brightness(3); opacity: 0; visibility: hidden; }
     }
-    .vhs .osd {
-      position: absolute; top: 28px; font: 700 26px ui-monospace, "Courier New", monospace; color: #fff;
-      text-shadow: 2px 0 var(--pink), -2px 0 var(--teal);
-    }
-    .vhs .play { left: 22px; }
-    .vhs .sp { right: 22px; }
-    .vhs .skip { position: absolute; bottom: 28px; width: 100%; text-align: center; font: 14px ui-monospace, monospace; color: rgba(255,255,255,0.7); }
-    @keyframes vhs-out { to { opacity: 0; visibility: hidden; } }
-    @keyframes track { from { top: -20%; } to { top: 105%; } }
-    @keyframes flicker { 50% { opacity: 0.4; } }
 
     /* Part 2: WORKOUT COMPLETE!, a confetti burst and a boombox, over the summary (0.8 to 2.9 s) */
     .wrap-head { display: flex; align-items: center; gap: 10px; }
@@ -243,7 +253,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
-      .vhs, .confetti { display: none; }
+      .tv, .confetti { display: none; }
     }
   </style>
 </head>
@@ -490,6 +500,70 @@
     $("fix").addEventListener("click", () => { $("picker").hidden = !$("picker").hidden; });
     $("machine").addEventListener("change", () => selectMachine($("machine").value));
 
+    // Our own dropdown in place of a <select>, so machine names are big in the open list too
+    // (phones draw their built-in list with their own small text). The hidden <select> still
+    // holds the value and fires "change", so the rest of the page works as before.
+    // After changing the select's options or value in code, call select.syncDropdown().
+    function enhanceSelect(select) {
+      const wrap = document.createElement("div");
+      wrap.className = "dropdown";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "dd-button";
+      button.id = select.id + "Button";
+      button.setAttribute("aria-haspopup", "listbox");
+      button.setAttribute("aria-expanded", "false");
+      const list = document.createElement("div");
+      list.className = "dd-list";
+      list.setAttribute("role", "listbox");
+      list.hidden = true;
+      wrap.append(button, list);
+      select.hidden = true;
+      select.after(wrap);
+      const label = document.querySelector(`label[for="${select.id}"]`);
+      if (label) label.htmlFor = button.id;
+
+      const close = () => { list.hidden = true; button.setAttribute("aria-expanded", "false"); };
+      const item = (option) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("role", "option");
+        b.setAttribute("aria-selected", String(option.value === select.value));
+        b.textContent = option.text;
+        b.addEventListener("click", () => {
+          select.value = option.value;
+          close();
+          select.syncDropdown();
+          button.focus();
+          select.dispatchEvent(new Event("change"));
+        });
+        return b;
+      };
+      button.addEventListener("click", () => {
+        if (!list.hidden) return close();
+        list.replaceChildren();
+        for (const node of select.children) {
+          if (node.tagName === "OPTGROUP") {
+            const heading = document.createElement("div");
+            heading.className = "dd-group";
+            heading.textContent = node.label;
+            list.append(heading, ...[...node.children].map(item));
+          } else if (node.value) {
+            list.append(item(node));
+          }
+        }
+        list.hidden = false;
+        button.setAttribute("aria-expanded", "true");
+        list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+      });
+      document.addEventListener("click", (e) => { if (!wrap.contains(e.target)) close(); });
+      wrap.addEventListener("keydown", (e) => { if (e.key === "Escape") { close(); button.focus(); } });
+      select.syncDropdown = () => { button.textContent = select.selectedOptions[0]?.text || "-- choose --"; };
+      select.syncDropdown();
+    }
+    enhanceSelect($("machine"));
+    enhanceSelect($("historyMachine"));
+
     // The "Fix it" list: your 5 most recent machines on top, then every machine A to Z.
     // Rebuilt when the machine list or your log changes; keeps whatever is selected.
     function renderPicker() {
@@ -506,6 +580,7 @@
       if (recent.length) picker.append(group("Recent", recent));
       if (all.length) picker.append(group("All machines (A to Z)", all));
       picker.value = current;
+      picker.syncDropdown();
     }
 
     // ---- 2. Machine: last session, today's sets, log ----
@@ -525,6 +600,7 @@
     async function selectMachine(machine) {
       $("suggestions").hidden = true;
       $("machine").value = machine || "";
+      $("machine").syncDropdown();
       $("result").textContent = machine || "Not sure which machine this is. Please choose it below.";
       $("result").classList.toggle("muted", !machine);
       $("muscles").textContent = machine ? MACHINES[machine] : "";
@@ -759,10 +835,27 @@
       box.scrollIntoView({ block: "center" });
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-      const vhs = document.createElement("div");
-      vhs.className = "vhs";
-      vhs.setAttribute("aria-hidden", "true");
-      vhs.innerHTML = '<div class="track"></div><div class="osd play">▶ PLAY</div><div class="osd sp">SP</div><div class="skip">tap to skip</div>';
+      // TV static: a small canvas of random gray-to-white dots, redrawn every frame and stretched
+      // to fill the screen (big chunky "snow"). Stops as soon as the TV snaps off.
+      const tv = document.createElement("div");
+      tv.className = "tv";
+      tv.setAttribute("aria-hidden", "true");
+      tv.innerHTML = '<canvas width="90" height="160"></canvas><div class="skip">tap to skip</div>';
+      const ctx = tv.firstChild.getContext("2d");
+      const snow = ctx.createImageData(90, 160);
+      let frame;
+      const drawStatic = () => {
+        for (let i = 0; i < snow.data.length; i += 4) {
+          const v = 70 + Math.floor(Math.random() * 186); // gray to white
+          snow.data[i] = snow.data[i + 1] = snow.data[i + 2] = v;
+          snow.data[i + 3] = 255;
+        }
+        ctx.putImageData(snow, 0, 0);
+        frame = requestAnimationFrame(drawStatic);
+      };
+      drawStatic();
+      const tvOff = () => { cancelAnimationFrame(frame); tv.remove(); };
+      setTimeout(tvOff, 850);
 
       const confetti = document.createElement("div");
       confetti.className = "confetti";
@@ -782,11 +875,11 @@
       }
 
       box.classList.add("anim");
-      document.body.append(confetti, vhs);
+      document.body.append(confetti, tv);
       const end = () => {
         clearTimeout(timer);
         document.removeEventListener("pointerdown", end, true);
-        vhs.remove();
+        tvOff();
         confetti.remove();
         box.classList.remove("anim"); // everything jumps to its finished look
       };
@@ -854,6 +947,7 @@
     async function showHistory(machine) {
       historyMachine = machine;
       $("historyMachine").value = machine;
+      $("historyMachine").syncDropdown();
       const sessions = await getJson("/api/history?machine=" + encodeURIComponent(machine));
       if (historyMachine !== machine) return; // you switched machines while this loaded
       const view = $("historyView");
